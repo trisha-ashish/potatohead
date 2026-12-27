@@ -1,0 +1,3976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2d183f" />
+  <meta name="description" content="A cozy, shimmering 3D virtual sunset island and secret flower garden made especially for Atlas." />
+  <title>Atlas's Shimmering Sunset Island ✨</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='48'%3E%F0%9F%8C%B7%3C/text%3E%3C/svg%3E" />
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Dancing+Script:wght@600;700&family=Quicksand:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-whimsy: 'Dancing Script', 'Cormorant Garamond', cursive;
+      --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Quicksand', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --glass-bg: rgba(44, 21, 56, 0.44);
+      --glass-border: rgba(255, 224, 240, 0.42);
+      --glass-glow: 0 8px 26px rgba(18, 8, 32, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      --rose: #ffb8d6;
+      --gold: #ffe4a8;
+      --sky: #8de0ff;
+      --cream: #fff7f2;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #231336;
+      font-family: var(--font-sans);
+      color: var(--cream);
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Subtle shimmering vignette for dreamy storybook warmth */
+    .dream-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background:
+        radial-gradient(ellipse at 50% 42%, transparent 56%, rgba(34, 14, 48, 0.32) 100%),
+        linear-gradient(to bottom, rgba(255, 198, 224, 0.06), transparent 22%, transparent 82%, rgba(28, 12, 42, 0.25));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Glass pills */
+    .pill {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--glass-glow);
+      color: var(--cream);
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: 0.01em;
+    }
+
+    button.pill {
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    button.pill:active {
+      transform: scale(0.93);
+    }
+
+    /* Top HUD */
+    #topHud {
+      position: fixed;
+      top: calc(10px + var(--safe-top));
+      left: calc(10px + var(--safe-left));
+      right: calc(10px + var(--safe-right));
+      z-index: 20;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    #topHud .hud-left,
+    #topHud .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    #zonePill {
+      padding: 8px 12px;
+      white-space: nowrap;
+    }
+
+    #countdownPill {
+      pointer-events: auto;
+      padding: 7px 12px;
+      flex-direction: column;
+      gap: 2px;
+      border-color: rgba(255, 224, 178, 0.56);
+      background: rgba(52, 22, 60, 0.54);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    #countdownPill .cd-main {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.03em;
+      color: #fff6e6;
+      white-space: nowrap;
+    }
+
+    #countdownPill .cd-sub {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 214, 232, 0.84);
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .icon-btn.active {
+      background: rgba(255, 198, 224, 0.34);
+      border-color: rgba(255, 240, 246, 0.82);
+    }
+
+    /* Expandable Mini-Map + Quick Travel */
+    #minimapPanel {
+      position: fixed;
+      top: calc(60px + var(--safe-top));
+      right: calc(10px + var(--safe-right));
+      z-index: 25;
+      width: 174px;
+      padding: 10px;
+      border-radius: 22px;
+      background: linear-gradient(155deg, rgba(255, 247, 244, 0.92), rgba(246, 226, 238, 0.9));
+      border: 1.5px solid rgba(235, 194, 162, 0.9);
+      box-shadow: 0 14px 36px rgba(24, 10, 36, 0.42), inset 0 0 18px rgba(255, 214, 232, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #4f2c3d;
+    }
+
+    #minimapCanvas {
+      width: 152px;
+      height: 152px;
+      border-radius: 14px;
+      display: block;
+      margin: 0 auto 8px;
+      border: 1px solid rgba(182, 128, 146, 0.35);
+    }
+
+    .mm-legend {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .mm-jump {
+      border: 1px solid rgba(196, 134, 160, 0.35);
+      background: rgba(255, 255, 255, 0.65);
+      color: #552e42;
+      border-radius: 999px;
+      padding: 5px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .mm-jump:active {
+      background: rgba(255, 200, 224, 0.72);
+      transform: scale(0.95);
+    }
+
+    /* Action Dock (bottom-right) */
+    #actionDock {
+      position: fixed;
+      right: calc(12px + var(--safe-right));
+      bottom: calc(18px + var(--safe-bottom));
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 9px;
+    }
+
+    .action-btn {
+      padding: 10px 15px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 232, 244, 0.72);
+      background: rgba(48, 22, 62, 0.56);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #fffaf7;
+      box-shadow: 0 8px 24px rgba(24, 10, 38, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .action-btn:active {
+      transform: scale(0.93);
+    }
+
+    .action-btn.blue {
+      background: linear-gradient(135deg, rgba(132, 212, 255, 0.9), rgba(186, 178, 255, 0.88));
+      border-color: #f4fbff;
+      color: #1c2c4a;
+      box-shadow: 0 6px 24px rgba(108, 200, 255, 0.56);
+    }
+
+    .action-btn.warm {
+      background: linear-gradient(135deg, rgba(255, 198, 224, 0.94), rgba(255, 214, 166, 0.94));
+      border-color: #fff9f2;
+      color: #492234;
+      box-shadow: 0 0 26px rgba(255, 196, 224, 0.72), 0 0 12px rgba(255, 222, 166, 0.58);
+      animation: softPulse 2.2s ease-in-out infinite;
+    }
+
+    .action-btn.gold {
+      background: linear-gradient(135deg, rgba(255, 220, 148, 0.92), rgba(255, 180, 208, 0.92));
+      border-color: #fffaf0;
+      color: #482330;
+      box-shadow: 0 6px 22px rgba(255, 194, 150, 0.54);
+    }
+
+    @keyframes softPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    /* Smooth Floating Virtual Analog Joystick (bottom-left) */
+    #joystickZone {
+      position: fixed;
+      left: calc(14px + var(--safe-left));
+      bottom: calc(18px + var(--safe-bottom));
+      z-index: 20;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 232, 244, 0.14) 0%, rgba(255, 224, 240, 0.24) 100%);
+      border: 1.5px solid rgba(255, 232, 246, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 10px 26px rgba(24, 10, 38, 0.28), inset 0 0 16px rgba(255, 224, 240, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    #joystickRing {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 236, 246, 0.3);
+      pointer-events: none;
+    }
+
+    #joystickKnob {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(255, 250, 252, 0.92), rgba(255, 198, 228, 0.72));
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 4px 16px rgba(255, 174, 214, 0.55), 0 6px 14px rgba(32, 12, 46, 0.35);
+      pointer-events: none;
+      transform: translate3d(0, 0, 0);
+      will-change: transform;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      color: #6b3450;
+    }
+
+    /* Subtle desktop-only hint */
+    #desktopHint {
+      position: fixed;
+      bottom: calc(14px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      padding: 7px 14px;
+      font-size: 11px;
+      color: rgba(255, 244, 248, 0.88);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    /* Subtle floating mobile look hint (fades out after first drag) */
+    #lookHint {
+      position: fixed;
+      bottom: calc(146px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 16;
+      padding: 6px 12px;
+      font-size: 11px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      white-space: nowrap;
+    }
+
+    #lookHint.show {
+      opacity: 1;
+    }
+
+    /* Toast feedback */
+    #toast {
+      position: fixed;
+      top: calc(68px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 35;
+      padding: 8px 16px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Shimmer gradient text */
+    .shimmer-text {
+      background: linear-gradient(90deg, #fff5dc, #ffcae4, #a8e4ff, #e4c8ff, #fff5dc);
+      background-size: 240% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: textShimmer 5s ease infinite;
+    }
+
+    @keyframes textShimmer {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Aerial View Overlay */
+    #aerialOverlay {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(20px + var(--safe-bottom));
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      pointer-events: none;
+    }
+
+    .aerial-caption {
+      padding: 9px 18px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .aerial-caption p {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(19px, 5vw, 28px);
+      font-style: italic;
+      font-weight: 600;
+      line-height: 1.15;
+    }
+
+    .aerial-caption small {
+      display: block;
+      margin-top: 2px;
+      font-family: var(--font-sans);
+      font-size: 10px;
+      color: rgba(255, 232, 244, 0.8);
+      letter-spacing: 0.04em;
+    }
+
+    .overlay-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    /* Bench View Overlay */
+    #benchOverlay {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(20px + var(--safe-bottom));
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      pointer-events: none;
+    }
+
+    /* Global New Year Banner (shows at top-center after midnight or preview) */
+    #newYearBanner {
+      position: fixed;
+      top: calc(66px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 680px);
+      text-align: center;
+      z-index: 28;
+      pointer-events: none;
+      padding: 8px 14px;
+      transition: opacity 0.6s ease;
+    }
+
+    #newYearBanner h2 {
+      margin: 0;
+      font-family: var(--font-whimsy);
+      font-weight: 700;
+      font-size: clamp(32px, 8.2vw, 60px);
+      line-height: 1.08;
+      white-space: nowrap;
+      letter-spacing: 0.01em;
+      filter: drop-shadow(0 3px 16px rgba(28, 10, 42, 0.9)) drop-shadow(0 0 22px rgba(255, 174, 224, 0.62));
+    }
+
+    #newYearBanner p {
+      margin: 5px auto 0;
+      max-width: 92%;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      font-size: clamp(12.5px, 3.3vw, 16.5px);
+      letter-spacing: 0.02em;
+      color: #fff8fc;
+      text-shadow: 0 2px 10px rgba(28, 8, 40, 0.94), 0 0 18px rgba(56, 18, 72, 0.85);
+    }
+
+    /* Storybook Garden Sign Modal */
+    #signModal {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(24, 10, 38, 0.56);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .sign-card {
+      width: min(100%, 340px);
+      padding: 26px 22px 22px;
+      border-radius: 26px;
+      text-align: center;
+      background: linear-gradient(155deg, rgba(255, 250, 246, 0.97), rgba(250, 232, 244, 0.97));
+      border: 2px solid rgba(235, 192, 158, 0.92);
+      box-shadow: 0 22px 54px rgba(22, 8, 36, 0.5), inset 0 0 28px rgba(255, 214, 236, 0.48);
+      color: #4f283c;
+    }
+    .sign-card .sign-quote {
+      font-family: var(--font-whimsy);
+      font-size: clamp(28px, 7.6vw, 35px);
+      line-height: 1.24;
+      color: #54233e;
+      margin: 6px 0 14px;
+    }
+
+    /* Welcome Card */
+    #welcomeOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at 50% 40%, rgba(72, 34, 88, 0.56), rgba(24, 12, 38, 0.8));
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: opacity 0.55s ease;
+    }
+
+    .parchment-card {
+      position: relative;
+      width: min(100%, 400px);
+      padding: 28px 24px 24px;
+      border-radius: 30px;
+      text-align: center;
+      background: linear-gradient(155deg, rgba(255, 250, 246, 0.96) 0%, rgba(250, 232, 242, 0.96) 54%, rgba(248, 232, 216, 0.96) 100%);
+      border: 2px solid rgba(235, 192, 152, 0.9);
+      box-shadow:
+        0 26px 68px rgba(24, 10, 36, 0.55),
+        inset 0 0 36px rgba(255, 214, 234, 0.5),
+        0 0 34px rgba(255, 212, 188, 0.35);
+      color: #4b2a38;
+      overflow: hidden;
+    }
+
+    .parchment-card::before {
+      content: '';
+      position: absolute;
+      inset: 7px;
+      border-radius: 23px;
+      border: 1px solid rgba(220, 174, 152, 0.45);
+      pointer-events: none;
+    }
+
+    .welcome-emojis {
+      font-size: 32px;
+      letter-spacing: 6px;
+      margin-bottom: 8px;
+    }
+
+    .parchment-card h1 {
+      margin: 0 0 10px;
+      font-family: var(--font-serif);
+      font-size: clamp(32px, 8.5vw, 40px);
+      font-weight: 700;
+      font-style: italic;
+      line-height: 1.08;
+      color: #462334;
+    }
+
+    .parchment-card .letter {
+      margin: 0 0 16px;
+      font-family: var(--font-serif);
+      font-size: clamp(18px, 4.7vw, 20px);
+      font-style: italic;
+      line-height: 1.48;
+      color: #5f394a;
+    }
+
+    .control-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .control-chip {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(206, 152, 172, 0.4);
+      color: #6b4154;
+    }
+
+    #btnBegin {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      padding: 13px 30px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 700;
+      color: #fffaf8;
+      letter-spacing: 0.02em;
+      background: linear-gradient(125deg, #dd7ca6, #ae84db, #68afe8);
+      box-shadow: 0 10px 26px rgba(174, 110, 178, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.16s ease, filter 0.2s ease;
+    }
+
+    #btnBegin:active {
+      transform: scale(0.95);
+    }
+
+    .welcome-note {
+      margin: 12px 0 0;
+      font-size: 10.5px;
+      color: #8c6074;
+    }
+
+    /* Mobile / Touch Responsive Tuning */
+    @media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+      #joystickZone {
+        display: none;
+      }
+      #desktopHint {
+        display: inline-flex;
+      }
+    }
+
+    @media (max-width: 767px), (pointer: coarse) {
+      #desktopHint {
+        display: none;
+      }
+      #zonePill .zone-label {
+        max-width: 96px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+
+    @media (max-width: 390px) {
+      #zonePill {
+        padding: 7px 9px;
+        font-size: 11px;
+      }
+      #countdownPill {
+        padding: 6px 9px;
+      }
+      #countdownPill .cd-main {
+        font-size: 11px;
+      }
+      .icon-btn {
+        width: 33px;
+        height: 33px;
+        font-size: 14px;
+      }
+      #joystickZone {
+        width: 104px;
+        height: 104px;
+      }
+      #joystickKnob {
+        width: 42px;
+        height: 42px;
+      }
+      .action-btn {
+        padding: 9px 12px;
+        font-size: 11.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div class="dream-vignette"></div>
+
+  <!-- Top HUD -->
+  <header id="topHud" class="hidden">
+    <div class="hud-left">
+      <div id="zonePill" class="pill">
+        <span id="zoneIcon">🌸</span>
+        <span id="zoneText" class="zone-label">Flower Arch</span>
+      </div>
+    </div>
+
+    <div id="countdownPill" class="pill" title="Live countdown to New Year 12:00 AM IST">
+      <span class="cd-main"><span>🎆</span><span id="countdownText">--d --h --m --s</span></span>
+      <span class="cd-sub" id="countdownSub">New Year · 12 AM IST</span>
+    </div>
+
+    <div class="hud-right">
+      <button id="mapToggle" class="pill icon-btn" aria-label="Toggle Map">🗺️</button>
+      <button id="soundToggle" class="pill icon-btn" aria-label="Toggle Ambient Sound">🔇</button>
+    </div>
+  </header>
+
+  <!-- Expandable Mini-Map & Cozy Quick Travel -->
+  <aside id="minimapPanel" class="hidden">
+    <canvas id="minimapCanvas" width="304" height="304"></canvas>
+    <div class="mm-legend">
+      <button class="mm-jump" data-jump="garden">🌷 Garden</button>
+      <button class="mm-jump" data-jump="bench">🪑 Sunset</button>
+      <button class="mm-jump" data-jump="pond">🪷 Pond</button>
+      <button class="mm-jump" data-jump="capy">🍊 Capy</button>
+    </div>
+  </aside>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="pill"></div>
+
+  <!-- Global New Year Celebration Banner -->
+  <div id="newYearBanner" class="hidden">
+    <h2 class="shimmer-text">Happy New Year, Atlas! ✨</h2>
+    <p>Here is to every sunset, sparkle, and laugh waiting for us ahead.</p>
+  </div>
+
+  <!-- Desktop hint -->
+  <div id="desktopHint" class="pill hidden">
+    WASD / Arrows walk · Drag to look · Scroll/Buttons explore
+  </div>
+
+  <!-- Brief mobile look hint -->
+  <div id="lookHint" class="pill">
+    Swipe right side to look around ✨
+  </div>
+
+  <!-- Virtual Analog Joystick (Mobile / Touch) -->
+  <div id="joystickZone" class="hidden" aria-label="Move Joystick">
+    <div id="joystickRing"></div>
+    <div id="joystickKnob">✦</div>
+  </div>
+
+  <!-- Contextual & World Action Buttons -->
+  <div id="actionDock" class="hidden">
+    <button id="btnSitBench" class="action-btn warm hidden">
+      <span>🪑</span><span>Sit &amp; Watch Sunset</span>
+    </button>
+    <button id="btnPetCapy" class="action-btn warm hidden">
+      <span>🍊</span><span>Pet Capybara</span>
+    </button>
+    <button id="btnLantern" class="action-btn gold">
+      <span>🏮</span><span>Wish Lantern</span>
+    </button>
+    <button id="btnWater" class="action-btn blue">
+      <span>💧</span><span>Water &amp; Bloom</span>
+    </button>
+    <button id="btnAerial" class="action-btn">
+      <span>✨</span><span>View from Above</span>
+    </button>
+  </div>
+
+  <!-- Aerial Secret Reveal Overlay -->
+  <div id="aerialOverlay" class="hidden">
+    <div class="pill aerial-caption">
+      <div>
+        <p class="shimmer-text">Look closely at the blue tulips… ✨</p>
+        <small>Drag to gently turn · Tap zoom to admire closer</small>
+      </div>
+    </div>
+    <div class="overlay-actions">
+      <button id="btnZoomOut" class="action-btn" aria-label="Zoom out">－</button>
+      <button id="btnZoomIn" class="action-btn" aria-label="Zoom in">＋</button>
+      <button id="btnAerialBloom" class="action-btn blue">
+        <span>💧</span><span>Bloom</span>
+      </button>
+      <button id="btnReturnGround" class="action-btn warm">
+        <span>🌿</span><span>Return to Ground</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Beach Bench Sunset & Fireworks Overlay -->
+  <div id="benchOverlay" class="hidden">
+    <div class="overlay-actions">
+      <button id="btnBenchLantern" class="action-btn gold">
+        <span>🏮</span><span>Wish Lantern</span>
+      </button>
+      <button id="btnPreviewFireworks" class="action-btn">
+        <span>🎆</span><span>Preview Fireworks</span>
+      </button>
+      <button id="btnStandUp" class="action-btn warm">
+        <span>🚶</span><span>Stand Up</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Welcome Parchment Overlay -->
+  <div id="welcomeOverlay">
+    <div class="parchment-card">
+      <div class="welcome-emojis">🌷✨🌅</div>
+      <h1>For You, Atlas</h1>
+      <p class="letter">
+        I made a quiet, glittering little world just for you. Wander through the dense shimmering garden, meet a sleepy capybara by the picnic blanket, and sit by the ocean to watch the sunset fade into the New Year.
+      </p>
+      <div class="control-chips">
+        <span class="control-chip">🕹️ Walk with thumbstick</span>
+        <span class="control-chip">👆 Swipe to look around</span>
+        <span class="control-chip">✨ Look from above</span>
+      </div>
+      <button id="btnBegin">Enter the Garden ✨</button>
+      <p class="welcome-note">P.S. There's a hidden secret waiting in the blue tulips 💙</p>
+    </div>
+  </div>
+
+  <!-- Error fallback if Three.js CDN fails -->
+  <div id="webglFallback" class="hidden" style="position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#231336;color:#fff4f8;">
+    <div>
+      <h2 style="font-family:var(--font-serif);font-size:28px;margin-bottom:8px;">Could not load 3D scene</h2>
+      <p style="font-size:13px;opacity:0.85;">Please make sure your internet connection can load Three.js and WebGL is enabled, then refresh the page.</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      if (typeof THREE === 'undefined') {
+        document.getElementById('welcomeOverlay').classList.add('hidden');
+        document.getElementById('webglFallback').classList.remove('hidden');
+        return;
+      }
+
+      // =====================================================================
+      //  HELPER: PROCEDURAL SOFT GLOW, SPARKLE, BUTTERFLY & TEXTURE CANVAS
+      // =====================================================================
+      function createGlowTexture(inner = 'rgba(255,255,255,1)', mid = 'rgba(255,236,248,0.45)', outer = 'rgba(255,200,240,0)') {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0, inner);
+        g.addColorStop(0.28, mid);
+        g.addColorStop(1, outer);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function createStarSparkleTexture() {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
+        g.addColorStop(0, 'rgba(255,255,255,1)');
+        g.addColorStop(0.22, 'rgba(255,248,255,0.85)');
+        g.addColorStop(0.55, 'rgba(255,214,240,0.2)');
+        g.addColorStop(1, 'rgba(255,214,240,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+        // Subtle 4-point star rays
+        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(32, 6);
+        ctx.lineTo(32, 58);
+        ctx.moveTo(6, 32);
+        ctx.lineTo(58, 32);
+        ctx.stroke();
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function createPetalTexture() {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.translate(32, 32);
+        const g = ctx.createRadialGradient(0, 4, 2, 0, 0, 26);
+        g.addColorStop(0, 'rgba(255,248,252,1)');
+        g.addColorStop(0.7, 'rgba(255,210,232,0.95)');
+        g.addColorStop(1, 'rgba(255,172,212,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(0, 18);
+        ctx.bezierCurveTo(-22, 6, -18, -22, -3, -16);
+        ctx.lineTo(0, -10);
+        ctx.lineTo(3, -16);
+        ctx.bezierCurveTo(18, -22, 22, 6, 0, 18);
+        ctx.fill();
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function createButterflyWingTexture(primary, secondary, trim) {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 128, 128);
+
+        // Upper forewing (extending rightward from x=4)
+        const grad1 = ctx.createLinearGradient(8, 62, 118, 10);
+        grad1.addColorStop(0, secondary);
+        grad1.addColorStop(0.55, primary);
+        grad1.addColorStop(1, trim);
+        ctx.fillStyle = grad1;
+        ctx.beginPath();
+        ctx.moveTo(6, 62);
+        ctx.bezierCurveTo(22, 10, 96, -2, 118, 22);
+        ctx.bezierCurveTo(126, 44, 86, 72, 6, 64);
+        ctx.closePath();
+        ctx.fill();
+
+        // Lower hindwing
+        const grad2 = ctx.createLinearGradient(8, 66, 92, 116);
+        grad2.addColorStop(0, secondary);
+        grad2.addColorStop(0.7, primary);
+        grad2.addColorStop(1, trim);
+        ctx.fillStyle = grad2;
+        ctx.beginPath();
+        ctx.moveTo(6, 66);
+        ctx.bezierCurveTo(56, 66, 98, 86, 82, 112);
+        ctx.bezierCurveTo(58, 126, 16, 102, 6, 70);
+        ctx.closePath();
+        ctx.fill();
+
+        // Shimmer dots along wing edge
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        const dots = [
+          [98, 22, 4.2], [105, 34, 3.6], [96, 46, 3.1], [72, 24, 3],
+          [72, 92, 3.4], [60, 104, 2.8], [46, 100, 2.4]
+        ];
+        dots.forEach(([x, y, r]) => {
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      // Simple non-indexed BufferGeometry merger for fast InstancedMesh flower heads
+      function mergeSimpleGeometries(list) {
+        let totalVerts = 0;
+        const normalized = list.map(src => {
+          const g = src.index ? src.toNonIndexed() : src.clone();
+          if (!g.attributes.normal) g.computeVertexNormals();
+          totalVerts += g.attributes.position.count;
+          return g;
+        });
+        const pos = new Float32Array(totalVerts * 3);
+        const norm = new Float32Array(totalVerts * 3);
+        let offset = 0;
+        normalized.forEach(g => {
+          const p = g.attributes.position.array;
+          const n = g.attributes.normal.array;
+          pos.set(p, offset * 3);
+          norm.set(n, offset * 3);
+          offset += g.attributes.position.count;
+          g.dispose();
+        });
+        const out = new THREE.BufferGeometry();
+        out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        out.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+        return out;
+      }
+
+      // Terrain height helper (smooth grassy island sloping down to sandy beach at -Z)
+      function getGroundY(x, z) {
+        // Gentle lush mound around the garden, sloping smoothly north toward the beach
+        const hill = Math.sin(x * 0.085) * Math.cos(z * 0.085) * 0.09;
+        // Flat heart around the secret garden bed so ATLAS flowers align neatly
+        const inGarden = Math.max(0, 1 - Math.hypot(x / 16, z / 9));
+        let y = hill * (1 - inGarden * 0.9);
+        if (z < -13.5) {
+          // Smooth beach slope toward the ocean shoreline at z = -29
+          const t = Math.min(1, (-13.5 - z) / 16.5);
+          const smooth = t * t * (3 - 2 * t);
+          y = y * (1 - smooth) - 0.62 * smooth;
+        }
+        // Gentle elevated rim on far left/right/south for cozy sanctuary framing
+        const r = Math.hypot(x, z - 4);
+        if (z > -10 && r > 22) {
+          y += Math.min(1.8, (r - 22) * 0.14);
+        }
+        return y;
+      }
+
+      const glowTex = createGlowTexture();
+      const warmGlowTex = createGlowTexture('rgba(255,250,232,1)', 'rgba(255,204,132,0.55)', 'rgba(255,150,180,0)');
+      const starTex = createStarSparkleTexture();
+      const petalTex = createPetalTexture();
+
+      // =====================================================================
+      //  THREE.JS SCENE, RENDERER & LIGHTING
+      // =====================================================================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x7c457c, 0.0082);
+
+      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 420);
+      camera.position.set(0, 1.72, 16.8);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.96;
+      container.appendChild(renderer.domElement);
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Warm dreamy sunset + lavender twilight hemisphere light
+      const hemiLight = new THREE.HemisphereLight(0xffcce6, 0x3b2c5c, 1.05);
+      scene.add(hemiLight);
+
+      const sunDirLight = new THREE.DirectionalLight(0xffa488, 1.25);
+      sunDirLight.position.set(0, 18, -95);
+      scene.add(sunDirLight);
+
+      const rimFillLight = new THREE.DirectionalLight(0xc29eff, 0.45);
+      rimFillLight.position.set(18, 22, 42);
+      scene.add(rimFillLight);
+
+      const gardenGlowLight = new THREE.PointLight(0x52d6ff, 0.35, 34);
+      gardenGlowLight.position.set(0, 3.8, 0);
+      scene.add(gardenGlowLight);
+
+      const beachLanternLight = new THREE.PointLight(0xffc994, 0.9, 18);
+      beachLanternLight.position.set(0, 2.2, -23.6);
+      scene.add(beachLanternLight);
+
+      // Subtle sky/water flash light for fireworks
+      const fwFlashLight = new THREE.PointLight(0xffd0e8, 0, 160);
+      fwFlashLight.position.set(0, 26, -70);
+      scene.add(fwFlashLight);
+
+      // =====================================================================
+      //  BREATHTAKING PINK-PURPLE-RED-GOLD SUNSET SKY DOME (CUSTOM GLSL)
+      // =====================================================================
+      const skyUniforms = {
+        uTime: { value: 0 },
+        uSunDir: { value: new THREE.Vector3(0, 0.088, -1).normalize() },
+        uFlash: { value: 0 },
+        uFlashColor: { value: new THREE.Color(0xffb8df) },
+        uDim: { value: 0 }
+      };
+
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: skyUniforms,
+        vertexShader: `
+          varying vec3 vWorldDir;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldDir = normalize(position);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uSunDir;
+          uniform float uFlash;
+          uniform vec3 uFlashColor;
+          uniform float uDim;
+          varying vec3 vWorldDir;
+
+          float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+          }
+
+          float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(
+              mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+              mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+              u.y
+            );
+          }
+
+          float fbm(vec2 p) {
+            float v = 0.0;
+            float a = 0.5;
+            for (int i = 0; i < 4; i++) {
+              v += a * noise(p);
+              p = p * 2.04 + vec2(1.7, 9.2);
+              a *= 0.5;
+            }
+            return v;
+          }
+
+          void main() {
+            vec3 dir = normalize(vWorldDir);
+            float h = clamp(dir.y, -0.15, 1.0);
+
+            // Dreamy rich sunset palette: velvety indigo -> royal violet -> berry magenta -> rose pink -> crimson red -> warm peach gold
+            vec3 colZenith  = vec3(0.08, 0.04, 0.22);
+            vec3 colPurple  = vec3(0.28, 0.10, 0.44);
+            vec3 colMagenta = vec3(0.64, 0.18, 0.48);
+            vec3 colPink    = vec3(0.95, 0.40, 0.58);
+            vec3 colRed     = vec3(0.92, 0.28, 0.34);
+            vec3 colGold    = vec3(0.99, 0.68, 0.44);
+
+            vec3 sky = mix(colGold, colRed, smoothstep(-0.02, 0.08, h));
+            sky = mix(sky, colPink, smoothstep(0.06, 0.21, h));
+            sky = mix(sky, colMagenta, smoothstep(0.17, 0.36, h));
+            sky = mix(sky, colPurple, smoothstep(0.32, 0.56, h));
+            sky = mix(sky, colZenith, smoothstep(0.52, 0.90, h));
+
+            // Deepen slightly into velvety twilight so fireworks pop vividly!
+            sky = mix(sky, sky * vec3(0.52, 0.44, 0.68), uDim * 0.72);
+
+            float sunDot = max(dot(dir, uSunDir), 0.0);
+            float horizonBand = exp(-abs(h - 0.03) * 8.0);
+            sky += vec3(0.34, 0.08, 0.16) * horizonBand * pow(sunDot, 1.8);
+
+            // Soft balanced golden-coral sun orb (NO blown-out white blob!)
+            float sunGlowWide = pow(sunDot, 10.0) * 0.32 * (1.0 - uDim * 0.35);
+            float sunGlowMid  = pow(sunDot, 64.0) * 0.48 * (1.0 - uDim * 0.25);
+            float sunDisc     = smoothstep(0.9955, 0.9972, sunDot);
+            sky += vec3(1.0, 0.48, 0.54) * sunGlowWide;
+            sky += vec3(1.0, 0.76, 0.48) * sunGlowMid;
+            sky = mix(sky, vec3(1.0, 0.88, 0.68), sunDisc * (1.0 - uDim * 0.3));
+
+            // Painterly layered sunlit sunset clouds (Ghibli-style soft wisps!)
+            if (dir.y > 0.025) {
+              vec2 cuv = dir.xz / (dir.y + 0.22) * 1.15;
+              cuv.x += uTime * 0.011;
+              float c1 = fbm(cuv * 1.1);
+              float c2 = fbm(cuv * 1.8 - vec2(uTime * 0.006, 2.3));
+              float cloudMask = smoothstep(0.47, 0.78, c1 * 0.72 + c2 * 0.28);
+              float fadeH = smoothstep(0.025, 0.16, dir.y) * smoothstep(0.82, 0.24, dir.y);
+              float litEdge = smoothstep(0.44, 0.72, c2) * pow(sunDot, 1.5);
+              vec3 cloudBase = mix(vec3(0.32, 0.14, 0.42), vec3(0.76, 0.28, 0.52), smoothstep(0.35, 0.05, dir.y));
+              vec3 cloudSun  = vec3(1.0, 0.66, 0.58);
+              vec3 cloudCol  = mix(cloudBase, cloudSun, clamp(litEdge * 1.15, 0.0, 1.0));
+              cloudCol = mix(cloudCol, cloudCol * 0.62, uDim * 0.55);
+              sky = mix(sky, cloudCol, cloudMask * fadeH * 0.52);
+            }
+
+            // Crisp ROUND twinkling pinpoint stars (no square grid blocks!)
+            if (dir.y > 0.10) {
+              vec2 sGrid = dir.xz / (dir.y + 0.28) * 58.0;
+              vec2 cellId = floor(sGrid);
+              vec2 cellF  = fract(sGrid) - 0.5;
+              float sh = hash(cellId);
+              if (sh > 0.945) {
+                vec2 jitter = (vec2(hash(cellId + 3.1), hash(cellId + 7.7)) - 0.5) * 0.62;
+                float d = length(cellF - jitter);
+                float core = smoothstep(0.11, 0.015, d);
+                float halo = exp(-d * 18.0) * 0.45;
+                float tw = 0.5 + 0.5 * sin(uTime * (2.2 + fract(sh * 53.0) * 3.8) + sh * 100.0);
+                float vis = smoothstep(0.10, 0.36, dir.y) * (0.65 + uDim * 0.55);
+                sky += mix(vec3(1.0, 0.94, 1.0), vec3(0.76, 0.92, 1.0), fract(sh * 19.3)) * (core + halo) * tw * vis * 0.95;
+              }
+            }
+
+            // Soft firework sky flash
+            sky += uFlashColor * uFlash * 0.14;
+
+            gl_FragColor = vec4(sky, 1.0);
+          }
+        `
+      });
+
+      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(260, 48, 32), skyMat);
+      scene.add(skyDome);
+
+      // Keep empty clouds array for backwards compat (all clouds are now painterly GLSL clouds!)
+      const clouds = [];
+
+      // =====================================================================
+      //  SHIMMERY SPARKLY BLUE OCEAN (CUSTOM GLSL SHADER)
+      // =====================================================================
+      const oceanUniforms = {
+        uTime: { value: 0 },
+        uSunDir: { value: new THREE.Vector3(0, 0.088, -1).normalize() },
+        uFlash: { value: 0 },
+        uFlashColor: { value: new THREE.Color(0xffb8df) }
+      };
+
+      const oceanMat = new THREE.ShaderMaterial({
+        uniforms: oceanUniforms,
+        transparent: true,
+        vertexShader: `
+          uniform float uTime;
+          varying vec3 vWorldPos;
+          varying float vWave;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            float w =
+              sin(wp.x * 0.18 + uTime * 1.2) * 0.13 +
+              cos(wp.z * 0.24 + uTime * 1.45) * 0.11 +
+              sin((wp.x + wp.z) * 0.35 - uTime * 1.8) * 0.05;
+            wp.y += w;
+            vWorldPos = wp.xyz;
+            vWave = w;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uSunDir;
+          uniform float uFlash;
+          uniform vec3 uFlashColor;
+          varying vec3 vWorldPos;
+          varying float vWave;
+
+          float hash21(vec2 p) {
+            p = fract(p * vec2(234.34, 435.345));
+            p += dot(p, p + 34.23);
+            return fract(p.x * p.y);
+          }
+
+          void main() {
+            vec3 viewDir = normalize(cameraPosition - vWorldPos);
+            float shoreDist = max(0.0, -28.5 - vWorldPos.z);
+            float depthT = clamp(shoreDist / 90.0, 0.0, 1.0);
+
+            // Rich shimmery sparkly blue palette: turquoise aqua -> jewel cerulean -> twilight sapphire
+            vec3 shallowCol = vec3(0.10, 0.68, 0.88);
+            vec3 midBlue    = vec3(0.06, 0.38, 0.82);
+            vec3 deepBlue   = vec3(0.09, 0.18, 0.52);
+
+            vec3 water = mix(shallowCol, midBlue, smoothstep(0.0, 0.26, depthT));
+            water = mix(water, deepBlue, smoothstep(0.24, 1.0, depthT));
+
+            vec2 p = vWorldPos.xz;
+            float nx = cos(p.x * 0.42 + uTime * 1.6) * 0.12 + sin(p.y * 0.75 - uTime * 1.9) * 0.08;
+            float nz = sin(p.y * 0.48 + uTime * 1.35) * 0.14 + cos(p.x * 0.65 + uTime * 2.1) * 0.07;
+            vec3 N = normalize(vec3(nx, 1.0, nz));
+
+            // Soft pink/violet sunset Fresnel shimmer across waves
+            float fresnel = pow(1.0 - max(dot(N, viewDir), 0.0), 3.0);
+            vec3 skyRefl = mix(vec3(0.86, 0.40, 0.68), vec3(0.54, 0.28, 0.78), depthT);
+            water = mix(water, skyRefl, fresnel * 0.48);
+
+            // Delicate rose-gold sun reflection ribbon (no blown-out stripe!)
+            vec3 H = normalize(uSunDir + viewDir);
+            float specBroad = pow(max(dot(N, H), 0.0), 34.0);
+            float specTight = pow(max(dot(N, H), 0.0), 150.0);
+            water += vec3(1.0, 0.56, 0.64) * specBroad * 0.48;
+            water += vec3(1.0, 0.86, 0.72) * specTight * 0.88;
+
+            // Delicate ROUND/DIAMOND twinkling sparkles across ALL the blue water (no squares!)
+            vec2 cell = floor(p * 1.75);
+            vec2 cellUv = fract(p * 1.75) - 0.5;
+            float r = hash21(cell);
+            vec2 off = (vec2(r, fract(r * 7.3)) - 0.5) * 0.48;
+            float dist1 = length(cellUv - off);
+            float dotMask = exp(-dist1 * dist1 * 72.0);
+            float twinkle = pow(max(0.0, sin(uTime * (2.6 + r * 5.0) + r * 62.0)), 12.0);
+            float sparkle = twinkle * dotMask * (0.48 + 0.52 * fresnel + specBroad * 1.1);
+            water += mix(vec3(0.72, 0.96, 1.0), vec3(1.0, 0.86, 0.94), fract(r * 13.7)) * sparkle * 1.55;
+
+            // Secondary tiny round twinkling water glitter
+            vec2 cell2 = floor(p * 3.4 + vec2(uTime * 0.14, -uTime * 0.09));
+            vec2 uv2 = fract(p * 3.4 + vec2(uTime * 0.14, -uTime * 0.09)) - 0.5;
+            float r2 = hash21(cell2);
+            vec2 off2 = (vec2(r2, fract(r2 * 11.1)) - 0.5) * 0.45;
+            float mask2 = exp(-dot(uv2 - off2, uv2 - off2) * 90.0);
+            float tw2 = pow(max(0.0, sin(uTime * (3.4 + r2 * 4.5) + r2 * 91.0)), 14.0);
+            water += vec3(0.84, 0.96, 1.0) * tw2 * mask2 * step(0.58, r2) * 1.15;
+
+            // Soft animated lacy seafoam along the sandy shoreline
+            float waveEdge = sin(p.x * 0.35 + uTime * 1.5) * 0.9 + cos(p.x * 0.8 - uTime * 1.1) * 0.4;
+            float foamMask = smoothstep(3.8 + waveEdge, 0.25, shoreDist) * smoothstep(0.0, 0.18, shoreDist + 0.15);
+            float lacy = 0.55 + 0.45 * sin(p.x * 2.2 + shoreDist * 3.0 - uTime * 2.4);
+            water = mix(water, vec3(0.92, 0.97, 1.0), foamMask * lacy * 0.72);
+
+            // Firework reflection shimmer on waves
+            water += uFlashColor * uFlash * (0.12 + fresnel * 0.36);
+
+            // Gentle atmospheric horizon blend into sunset pink-purple haze
+            float fogT = smoothstep(80.0, 195.0, shoreDist);
+            water = mix(water, vec3(0.76, 0.36, 0.56), fogT * 0.62);
+
+            gl_FragColor = vec4(water, 0.95);
+          }
+        `
+      });
+
+      const oceanGeo = new THREE.PlaneGeometry(360, 220, 90, 56);
+      const ocean = new THREE.Mesh(oceanGeo, oceanMat);
+      ocean.rotation.x = -Math.PI / 2;
+      ocean.position.set(0, -0.38, -137);
+      scene.add(ocean);
+
+      // Extra floating surface shimmer sparkles on the ocean
+      const osCount = 360;
+      const osGeo = new THREE.BufferGeometry();
+      const osPos = new Float32Array(osCount * 3);
+      const osCol = new Float32Array(osCount * 3);
+      for (let i = 0; i < osCount; i++) {
+        osPos[i * 3] = (Math.random() - 0.5) * 145;
+        osPos[i * 3 + 1] = -0.18 + Math.random() * 0.18;
+        osPos[i * 3 + 2] = -30 - Math.random() * 115;
+        const c = new THREE.Color().setHSL(
+          i % 3 === 0 ? 0.55 : (i % 3 === 1 ? 0.12 : 0.9),
+          0.75,
+          0.86
+        );
+        osCol[i * 3] = c.r; osCol[i * 3 + 1] = c.g; osCol[i * 3 + 2] = c.b;
+      }
+      osGeo.setAttribute('position', new THREE.BufferAttribute(osPos, 3));
+      osGeo.setAttribute('color', new THREE.BufferAttribute(osCol, 3));
+      const oceanSparkleMat = new THREE.PointsMaterial({
+        size: 0.58,
+        map: starTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.78,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const oceanSparkles = new THREE.Points(osGeo, oceanSparkleMat);
+      scene.add(oceanSparkles);
+
+      // =====================================================================
+      //  SCULPTED LUSH ISLAND TERRAIN & WARM ROSY SANDY BEACH
+      // =====================================================================
+      const terrainGeo = new THREE.PlaneGeometry(76, 66, 56, 48);
+      terrainGeo.rotateX(-Math.PI / 2);
+      const tPos = terrainGeo.attributes.position;
+      const tCol = new Float32Array(tPos.count * 3);
+      const tmpC = new THREE.Color();
+      for (let i = 0; i < tPos.count; i++) {
+        const vx = tPos.getX(i);
+        const vz = tPos.getZ(i) - 2; // shift center slightly toward ocean
+        tPos.setZ(i, vz);
+        let vy = getGroundY(vx, vz);
+        // Round off the back & side edges softly below ocean
+        const edgeDist = Math.hypot(vx / 34.5, (vz - 3.5) / 29.5);
+        if (vz > -18 && edgeDist > 1.0) {
+          vy -= (edgeDist - 1.0) * 5.0;
+        }
+        tPos.setY(i, vy);
+
+        // Smooth grass-to-warm-champagne-pink-sand color transition
+        const sandT = THREE.MathUtils.clamp((-12.5 - vz) / 6.5 + Math.sin(vx * 0.16) * 0.14, 0, 1);
+        const grassShade = THREE.MathUtils.clamp((vy + 0.2) * 0.25, 0, 0.15);
+        const grassC = new THREE.Color(0x4c9463).lerp(new THREE.Color(0x69b078), 0.5 + grassShade);
+        const drySand = new THREE.Color(0xf6d8cb);
+        const wetSand = new THREE.Color(0xcfa8b8);
+        const wetT = THREE.MathUtils.clamp((-23.5 - vz) / 6.5, 0, 1);
+        const beachC = drySand.lerp(wetSand, wetT * 0.65);
+        tmpC.copy(grassC).lerp(beachC, sandT);
+        // Subtle darker lush garden moss tint right underneath dense flowers
+        if (Math.abs(vx) < 15.5 && Math.abs(vz) < 7.2) {
+          tmpC.lerp(new THREE.Color(0x3b7d54), 0.35);
+        }
+        tCol[i * 3] = tmpC.r;
+        tCol[i * 3 + 1] = tmpC.g;
+        tCol[i * 3 + 2] = tmpC.b;
+      }
+      terrainGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
+      terrainGeo.computeVertexNormals();
+      const terrain = new THREE.Mesh(
+        terrainGeo,
+        new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.92,
+          metalness: 0.04
+        })
+      );
+      scene.add(terrain);
+
+      // =====================================================================
+      //  STEPPING STONES & COZY PATHWAY (LEADING AROUND GARDEN TO THE BEACH)
+      // =====================================================================
+      const stoneCoords = [];
+      // Entry path from spawn (0, 16.5) to garden edge (0, 7.6)
+      for (let z = 16.2; z >= 7.6; z -= 1.45) {
+        stoneCoords.push([Math.sin(z * 0.55) * 0.32, z, 0.56 + (Math.random() * 0.12)]);
+      }
+      // Left curving fairy path skirting around ATLAS garden toward the beach
+      for (let i = 0; i <= 14; i++) {
+        const u = i / 14;
+        const angle = THREE.MathUtils.lerp(Math.PI * 0.5, Math.PI * 1.5, u);
+        const sx = Math.sin(angle) * 14.8;
+        const sz = Math.cos(angle) * 9.2;
+        if (sx < -0.5) stoneCoords.push([sx, sz, 0.5 + Math.random() * 0.12]);
+      }
+      // Right curving fairy path skirting around ATLAS garden toward the beach
+      for (let i = 0; i <= 14; i++) {
+        const u = i / 14;
+        const angle = THREE.MathUtils.lerp(Math.PI * 0.5, -Math.PI * 0.5, u);
+        const sx = Math.sin(angle) * 14.8;
+        const sz = Math.cos(angle) * 9.2;
+        if (sx > 0.5) stoneCoords.push([sx, sz, 0.5 + Math.random() * 0.12]);
+      }
+      // Beach approach path from garden north edge (0, -8.8) down to bench (0, -21.8)
+      for (let z = -8.8; z >= -21.2; z -= 1.45) {
+        stoneCoords.push([Math.sin(z * 0.45) * 0.45, z, 0.52 + Math.random() * 0.14]);
+      }
+
+      const stoneGeo = new THREE.CylinderGeometry(0.55, 0.62, 0.12, 9);
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xf6e6e8, roughness: 0.85, metalness: 0.05 });
+      const stonesMesh = new THREE.InstancedMesh(stoneGeo, stoneMat, stoneCoords.length);
+      const dummy = new THREE.Object3D();
+      const stonePalette = [0xf8e8ec, 0xeedde6, 0xfae8d8, 0xeae0f4];
+      stoneCoords.forEach(([sx, sz, sc], idx) => {
+        dummy.position.set(sx, getGroundY(sx, sz) + 0.03, sz);
+        dummy.rotation.set(0, Math.random() * Math.PI, 0);
+        dummy.scale.set(sc * 1.45, 1, sc * 1.15);
+        dummy.updateMatrix();
+        stonesMesh.setMatrixAt(idx, dummy.matrix);
+        stonesMesh.setColorAt(idx, new THREE.Color(stonePalette[idx % stonePalette.length]));
+      });
+      stonesMesh.instanceMatrix.needsUpdate = true;
+      stonesMesh.instanceColor.needsUpdate = true;
+      scene.add(stonesMesh);
+
+      // =====================================================================
+      //  SECRET BLUE TULIPS SPELLING "ATLAS" (DENSELY HIDDEN AT GROUND LEVEL,
+      //  BREATHTAKINGLY CLEAR FROM ABOVE — NO OUTLINE, NO GAP!)
+      // =====================================================================
+      const LETTERS = {
+        A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+        T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+        L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+        S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110']
+      };
+      const WORD = ['A', 'T', 'L', 'A', 'S'];
+
+      const tulipCells = [];
+      const letterSpacing = 4.35;
+      const cellSpacingX = 0.72;
+      const cellSpacingZ = 0.84;
+      const wordStartX = -((WORD.length - 1) * letterSpacing) / 2;
+
+      WORD.forEach((ch, lIdx) => {
+        const grid = LETTERS[ch];
+        const baseX = wordStartX + lIdx * letterSpacing;
+        grid.forEach((row, r) => {
+          for (let c = 0; c < row.length; c++) {
+            if (row[c] === '1') {
+              tulipCells.push({
+                x: baseX + (c - 2) * cellSpacingX,
+                z: (r - 3) * cellSpacingZ
+              });
+            }
+          }
+        });
+      });
+
+      function distToAtlas(x, z) {
+        let minD = Infinity;
+        for (let i = 0; i < tulipCells.length; i++) {
+          const d = Math.hypot(x - tulipCells[i].x, z - tulipCells[i].z);
+          if (d < minD) minD = d;
+        }
+        return minD;
+      }
+
+      // Build dense positions for ATLAS blue tulips (4 tightly packed tulips per bitmap cell)
+      const atlasTulipTransforms = [];
+      const blueTulipPalette = [0x005eff, 0x0088ff, 0x00a8ff, 0x1e66ff, 0x00c6ff, 0x2674ff];
+      const cellOffsets = [
+        [0, 0, 1.08],
+        [-0.23, -0.19, 0.94],
+        [0.24, -0.17, 0.96],
+        [0.02, 0.25, 0.98]
+      ];
+      tulipCells.forEach((pt, idx) => {
+        cellOffsets.forEach(([ox, oz, sc], k) => {
+          const tx = pt.x + ox + (Math.random() - 0.5) * 0.08;
+          const tz = pt.z + oz + (Math.random() - 0.5) * 0.08;
+          atlasTulipTransforms.push({
+            x: tx,
+            z: tz,
+            y: getGroundY(tx, tz),
+            scale: sc * (0.92 + Math.random() * 0.18),
+            rotY: Math.random() * Math.PI * 2,
+            height: 0.72 + Math.random() * 0.16,
+            color: blueTulipPalette[(idx + k) % blueTulipPalette.length],
+            phase: Math.random() * Math.PI * 2
+          });
+        });
+      });
+
+      // Add scattered decoy blue tulips around the OUTER garden rim (NOT inside the letter gaps!)
+      // so from ground level blue tulips look like a natural part of the dense mixed flower sea!
+      for (let i = 0; i < 65; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const rx = 16.2 + Math.random() * 7.5;
+        const rz = 9.5 + Math.random() * 6.5;
+        const tx = Math.cos(angle) * rx;
+        const tz = Math.sin(angle) * rz + 1.5;
+        if (tz < -13.5 || tz > 19 || Math.abs(tx) > 25) continue;
+        if (Math.hypot(tx + 10.5, tz - 10.2) < 4.2) continue; // capy picnic
+        if (Math.hypot(tx - 11.2, tz - 8.8) < 4.2) continue; // wishing pond
+        atlasTulipTransforms.push({
+          x: tx,
+          z: tz,
+          y: getGroundY(tx, tz),
+          scale: 0.85 + Math.random() * 0.28,
+          rotY: Math.random() * Math.PI * 2,
+          height: 0.65 + Math.random() * 0.2,
+          color: blueTulipPalette[i % blueTulipPalette.length],
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // Build sculpted cupped tulip petal geometry (1 instanced draw call for ALL blue tulips!)
+      const stemGeo = new THREE.CylinderGeometry(0.025, 0.036, 1, 5);
+      stemGeo.translate(0, 0.5, 0);
+      const leafPairParts = [];
+      for (let side = -1; side <= 1; side += 2) {
+        const lf = new THREE.ConeGeometry(0.085, 0.52, 5);
+        lf.scale(0.85, 1, 0.36);
+        lf.rotateZ(-side * 0.36);
+        lf.translate(side * 0.12, 0.28, 0);
+        leafPairParts.push(lf);
+      }
+      const tulipLeafGeo = mergeSimpleGeometries(leafPairParts);
+
+      const tulipCupParts = [];
+      for (let p = 0; p < 6; p++) {
+        const a = (p / 6) * Math.PI * 2;
+        const sp = new THREE.SphereGeometry(0.165, 7, 6);
+        sp.scale(0.82, 1.38, 0.42);
+        sp.rotateX(-0.22); // cupped open upward so bright tops shine from above!
+        sp.translate(0, 0.17, 0.095);
+        sp.rotateY(a);
+        tulipCupParts.push(sp);
+      }
+      const tulipCupGeo = mergeSimpleGeometries(tulipCupParts);
+      const tulipCoreGeo = new THREE.SphereGeometry(0.105, 6, 6);
+      tulipCoreGeo.translate(0, 0.19, 0);
+
+      const tulipCount = atlasTulipTransforms.length;
+      const stemMat = new THREE.MeshStandardMaterial({ color: 0x3b8f5c, roughness: 0.78 });
+      const tulipPetalMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0x0066ff,
+        emissiveIntensity: 0.36,
+        roughness: 0.16,
+        metalness: 0.3
+      });
+      const tulipCoreMat = new THREE.MeshBasicMaterial({ color: 0xdff8ff });
+
+      const tulipStems = new THREE.InstancedMesh(stemGeo, stemMat, tulipCount);
+      const tulipLeaves = new THREE.InstancedMesh(tulipLeafGeo, stemMat, tulipCount);
+      const tulipCups = new THREE.InstancedMesh(tulipCupGeo, tulipPetalMat, tulipCount);
+      const tulipCores = new THREE.InstancedMesh(tulipCoreGeo, tulipCoreMat, tulipCount);
+
+      atlasTulipTransforms.forEach((t, i) => {
+        dummy.position.set(t.x, t.y, t.z);
+        dummy.rotation.set(0, t.rotY, 0);
+        dummy.scale.set(t.scale, t.height, t.scale);
+        dummy.updateMatrix();
+        tulipStems.setMatrixAt(i, dummy.matrix);
+
+        dummy.scale.setScalar(t.scale);
+        dummy.updateMatrix();
+        tulipLeaves.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(t.x, t.y + t.height - 0.02, t.z);
+        dummy.scale.set(t.scale * 1.16, t.scale * 1.04, t.scale * 1.16);
+        dummy.updateMatrix();
+        tulipCups.setMatrixAt(i, dummy.matrix);
+        tulipCores.setMatrixAt(i, dummy.matrix);
+
+        tulipCups.setColorAt(i, new THREE.Color(t.color));
+      });
+      tulipStems.instanceMatrix.needsUpdate = true;
+      tulipLeaves.instanceMatrix.needsUpdate = true;
+      tulipCups.instanceMatrix.needsUpdate = true;
+      tulipCups.instanceColor.needsUpdate = true;
+      tulipCores.instanceMatrix.needsUpdate = true;
+      scene.add(tulipStems, tulipLeaves, tulipCups, tulipCores);
+
+      // Soft hidden blue shimmer dots just ABOVE the tulips (subtle at ground level, luminous from top!)
+      const atlasTopSparkleGeo = new THREE.BufferGeometry();
+      const atsPos = new Float32Array(tulipCells.length * 3);
+      tulipCells.forEach((pt, i) => {
+        atsPos[i * 3] = pt.x;
+        atsPos[i * 3 + 1] = getGroundY(pt.x, pt.z) + 1.02;
+        atsPos[i * 3 + 2] = pt.z;
+      });
+      atlasTopSparkleGeo.setAttribute('position', new THREE.BufferAttribute(atsPos, 3));
+      const atlasTopSparkleMat = new THREE.PointsMaterial({
+        color: 0x9cecff,
+        size: 0.72,
+        map: starTex,
+        transparent: true,
+        opacity: 0.16, // faint on ground, blooms brighter from above!
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const atlasTopSparkles = new THREE.Points(atlasTopSparkleGeo, atlasTopSparkleMat);
+      scene.add(atlasTopSparkles);
+
+      // =====================================================================
+      //  ULTRA-DENSE COLORFUL SHIMMERING GARDEN (~2,400+ INSTANCED FLOWERS!)
+      // =====================================================================
+      const flowerPositions = [];
+      const flowerPalette = [
+        0xff8cc6, // candy rose pink
+        0xffb3d9, // pastel sakura
+        0xcfa0ff, // fairy lavender
+        0xffb894, // warm peach
+        0xffe478, // sunlit buttercup
+        0xff7b89, // sunset coral
+        0xfff2e8, // pearl cream
+        0xff9ad8, // bubblegum blush
+        0xb5a6ff, // dreamy periwinkle-lilac
+        0xffcf88  // apricot glow
+      ];
+
+      function isPathBlocked(x, z) {
+        // Keep central entrance stepping stones & beach path clear enough to walk visually
+        if (z > 6.8 && Math.abs(x) < 1.35) return true;
+        if (z < -6.6 && z > -22.5 && Math.abs(x - Math.sin(z * 0.45) * 0.45) < 1.35) return true;
+        // Side curved paths around the garden
+        if (z > -8.5 && z < 8.5) {
+          const ringD = Math.hypot(x / 14.8, z / 9.2);
+          if (Math.abs(ringD - 1.0) < 0.08) return true;
+        }
+        // Capybara picnic area
+        if (Math.hypot(x + 10.5, z - 10.2) < 3.4) return true;
+        // Wishing pond area
+        if (Math.hypot(x - 11.2, z - 8.8) < 4.1) return true;
+        // Beach sand clear zone
+        if (z < -12.6) return true;
+        return false;
+      }
+
+      // Layer 1: EXTREMELY DENSE floral carpet right INSIDE the ATLAS garden box!
+      // Interleaves tightly right next to the blue tulips (NO gap, NO outline!) so
+      // from ground level ATLAS is completely hidden inside a sea of gorgeous blooms!
+      for (let i = 0; i < 1150; i++) {
+        const fx = (Math.random() - 0.5) * 26.8;
+        const fz = (Math.random() - 0.5) * 12.6;
+        // Keep flowers from physically overlapping the exact blue tulip petal core
+        if (distToAtlas(fx, fz) < 0.50) continue;
+        flowerPositions.push({
+          x: fx,
+          z: fz,
+          height: 0.62 + Math.random() * 0.34,
+          scale: 0.92 + Math.random() * 0.46,
+          color: flowerPalette[Math.floor(Math.random() * flowerPalette.length)],
+          kind: i % 3
+        });
+      }
+
+      // Layer 2: Lush surrounding island meadow filled with colorful flowers!
+      for (let i = 0; i < 1250; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 6.5 + Math.pow(Math.random(), 0.72) * 22;
+        const fx = Math.cos(angle) * dist * 1.12;
+        const fz = Math.sin(angle) * dist * 0.9 + 2.5;
+        if (Math.abs(fx) < 13.4 && Math.abs(fz) < 6.3) continue; // already super dense inside
+        if (Math.abs(fx) > 27 || fz > 22 || isPathBlocked(fx, fz)) continue;
+        flowerPositions.push({
+          x: fx,
+          z: fz,
+          height: 0.48 + Math.random() * 0.46,
+          scale: 0.85 + Math.random() * 0.55,
+          color: flowerPalette[Math.floor(Math.random() * flowerPalette.length)],
+          kind: i % 3
+        });
+      }
+
+      // Create 3 distinct sculpted flower head geometries (Rose, Daisy, Blossom)
+      function makeFlowerHeadGeo(kind) {
+        const parts = [];
+        const pCount = kind === 0 ? 5 : (kind === 1 ? 8 : 6);
+        for (let i = 0; i < pCount; i++) {
+          const a = (i / pCount) * Math.PI * 2;
+          const sp = new THREE.SphereGeometry(0.115, 6, 5);
+          if (kind === 0) {
+            sp.scale(0.95, 1.15, 0.72);
+            sp.translate(Math.cos(a) * 0.085, 0.055, Math.sin(a) * 0.085);
+          } else if (kind === 1) {
+            sp.scale(1.42, 0.36, 0.58);
+            sp.rotateY(-a);
+            sp.translate(Math.cos(a) * 0.145, 0.02, Math.sin(a) * 0.145);
+          } else {
+            sp.scale(1.18, 0.52, 0.82);
+            sp.rotateY(-a);
+            sp.translate(Math.cos(a) * 0.12, 0.03, Math.sin(a) * 0.12);
+          }
+          parts.push(sp);
+        }
+        return mergeSimpleGeometries(parts);
+      }
+
+      const flowerHeadGeos = [makeFlowerHeadGeo(0), makeFlowerHeadGeo(1), makeFlowerHeadGeo(2)];
+      const flowerCenterGeo = new THREE.SphereGeometry(0.072, 6, 5);
+      flowerCenterGeo.translate(0, 0.055, 0);
+      const cfStemMat = new THREE.MeshStandardMaterial({ color: 0x439662, roughness: 0.84 });
+      const cfPetalMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xffd0e8,
+        emissiveIntensity: 0.14,
+        roughness: 0.32,
+        metalness: 0.18
+      });
+      const cfCenterMat = new THREE.MeshBasicMaterial({ color: 0xffeaa2 });
+
+      const allCfStems = new THREE.InstancedMesh(stemGeo, cfStemMat, flowerPositions.length);
+      const allCfCenters = new THREE.InstancedMesh(flowerCenterGeo, cfCenterMat, flowerPositions.length);
+      const groupsByKind = [[], [], []];
+      flowerPositions.forEach((f, i) => {
+        const gy = getGroundY(f.x, f.z);
+        dummy.position.set(f.x, gy, f.z);
+        dummy.rotation.set((Math.random() - 0.5) * 0.12, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.12);
+        dummy.scale.set(f.scale * 0.85, f.height, f.scale * 0.85);
+        dummy.updateMatrix();
+        allCfStems.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(f.x, gy + f.height - 0.02, f.z);
+        dummy.scale.setScalar(f.scale);
+        dummy.updateMatrix();
+        allCfCenters.setMatrixAt(i, dummy.matrix);
+
+        groupsByKind[f.kind].push({ f, gy, rotY: dummy.rotation.y });
+      });
+      allCfStems.instanceMatrix.needsUpdate = true;
+      allCfCenters.instanceMatrix.needsUpdate = true;
+      scene.add(allCfStems, allCfCenters);
+
+      const flowerKindMeshes = [];
+      groupsByKind.forEach((arr, kind) => {
+        const inst = new THREE.InstancedMesh(flowerHeadGeos[kind], cfPetalMat, arr.length);
+        arr.forEach(({ f, gy, rotY }, idx) => {
+          dummy.position.set(f.x, gy + f.height - 0.02, f.z);
+          dummy.rotation.set((Math.random() - 0.5) * 0.2, rotY, (Math.random() - 0.5) * 0.2);
+          dummy.scale.setScalar(f.scale);
+          dummy.updateMatrix();
+          inst.setMatrixAt(idx, dummy.matrix);
+          inst.setColorAt(idx, new THREE.Color(f.color));
+        });
+        inst.instanceMatrix.needsUpdate = true;
+        inst.instanceColor.needsUpdate = true;
+        scene.add(inst);
+        flowerKindMeshes.push(inst);
+      });
+
+      // Layer 3: Lush swaying grass blades (~1,700 instanced tufts) for maximum density!
+      const grassCount = 1700;
+      const grassBladeGeo = new THREE.ConeGeometry(0.06, 0.58, 4);
+      grassBladeGeo.translate(0, 0.29, 0);
+      const grassMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0x1a3828,
+        emissiveIntensity: 0.14,
+        roughness: 0.85
+      });
+      const grassMesh = new THREE.InstancedMesh(grassBladeGeo, grassMat, grassCount);
+      const grassColors = [0x4c9e64, 0x62b878, 0x3f8a58, 0x7ac98c, 0x56aa74];
+      for (let i = 0; i < grassCount; i++) {
+        const gx = (Math.random() - 0.5) * 52;
+        const gz = -12.5 + Math.random() * 34;
+        if (Math.hypot(gx / 27, (gz - 4) / 21) > 1.0) {
+          dummy.position.set(0, -10, 0);
+          dummy.scale.setScalar(0.01);
+          dummy.updateMatrix();
+          grassMesh.setMatrixAt(i, dummy.matrix);
+          grassMesh.setColorAt(i, new THREE.Color(0x4c9e64));
+          continue;
+        }
+        // Let grass grow slightly shorter right inside the blue tulip strokes so top-down stays crisp
+        const dA = distToAtlas(gx, gz);
+        const hScale = dA < 0.6 ? 0.55 : (0.85 + Math.random() * 0.72);
+        dummy.position.set(gx, getGroundY(gx, gz), gz);
+        dummy.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.3);
+        dummy.scale.set(0.9 + Math.random() * 0.6, hScale, 0.9);
+        dummy.updateMatrix();
+        grassMesh.setMatrixAt(i, dummy.matrix);
+        grassMesh.setColorAt(i, new THREE.Color(grassColors[i % grassColors.length]));
+      }
+      grassMesh.instanceMatrix.needsUpdate = true;
+      grassMesh.instanceColor.needsUpdate = true;
+      scene.add(grassMesh);
+
+      // =====================================================================
+      //  COZY BLOSSOM TREES, BUSHES, ENTRANCE ARCH & FAIRY LANTERNS
+      // =====================================================================
+      const barkMat = new THREE.MeshStandardMaterial({ color: 0x6f4a45, roughness: 0.92 });
+      const blossomPalettes = [
+        [0xffb7d5, 0xffd0e6, 0xffe4f0], // sakura pink
+        [0xd5b4ff, 0xe8d0ff, 0xf2e6ff], // lavender wisteria
+        [0xffc6b8, 0xffdcd0, 0xffeee8]  // peach blossom
+      ];
+
+      function createBlossomTree(x, z, scale = 1, palIdx = 0) {
+        const g = new THREE.Group();
+        const pal = blossomPalettes[palIdx % blossomPalettes.length];
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24 * scale, 0.42 * scale, 3.3 * scale, 8),
+          barkMat
+        );
+        trunk.position.y = 1.65 * scale;
+        g.add(trunk);
+
+        // Two gentle branches
+        for (let b = -1; b <= 1; b += 2) {
+          const br = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.1 * scale, 0.18 * scale, 1.8 * scale, 6),
+            barkMat
+          );
+          br.position.set(b * 0.55 * scale, 2.75 * scale, 0);
+          br.rotation.z = -b * 0.68;
+          g.add(br);
+        }
+
+        // Lush fluffy canopy puffs with subtle rosy glow
+        const canopyOffsets = [
+          [0, 3.9, 0, 1.75],
+          [-1.2, 3.45, 0.4, 1.3],
+          [1.25, 3.5, -0.35, 1.35],
+          [0.15, 3.6, 1.15, 1.25],
+          [-0.2, 3.55, -1.1, 1.2]
+        ];
+        canopyOffsets.forEach(([ox, oy, oz, r], idx) => {
+          const mat = new THREE.MeshStandardMaterial({
+            color: pal[idx % pal.length],
+            emissive: pal[idx % pal.length],
+            emissiveIntensity: 0.16,
+            roughness: 0.72
+          });
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(r * scale, 10, 9), mat);
+          puff.position.set(ox * scale, oy * scale, oz * scale);
+          puff.scale.set(1.15, 0.85, 1.12);
+          g.add(puff);
+        });
+
+        // Tiny fairy glow bulbs nestled inside the blossom canopy
+        for (let i = 0; i < 4; i++) {
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: warmGlowTex,
+            color: 0xffeec8,
+            transparent: true,
+            opacity: 0.88,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          }));
+          const a = (i / 4) * Math.PI * 2 + Math.random();
+          sp.position.set(Math.cos(a) * 1.4 * scale, (3.1 + Math.random() * 1.0) * scale, Math.sin(a) * 1.3 * scale);
+          sp.scale.setScalar(0.85 * scale);
+          g.add(sp);
+        }
+
+        g.position.set(x, getGroundY(x, z), z);
+        g.rotation.y = Math.random() * Math.PI * 2;
+        scene.add(g);
+      }
+
+      // Ring of lush blossom trees framing left, right & south (keeping the beach sunset open!)
+      const treeSpots = [
+        [-21, -8, 1.12, 0], [-23, 0, 1.25, 1], [-22, 9, 1.05, 0], [-18, 17, 1.18, 2],
+        [-10, 20, 1.08, 0], [-4.5, 21.5, 0.92, 1], [5, 21.5, 1.05, 0], [11.5, 19.5, 1.2, 2],
+        [18.5, 16, 1.1, 0], [22.5, 8, 1.24, 1], [23, -1, 1.08, 2], [20.5, -9, 1.15, 0],
+        [-16.5, -13.2, 0.88, 2], [16.5, -13.2, 0.92, 1], [-26, 5, 1.0, 2], [26, 4, 1.02, 0]
+      ];
+      treeSpots.forEach(([tx, tz, sc, pal]) => createBlossomTree(tx, tz, sc, pal));
+
+      // Fluffy pastel-lit floral hedges/bushes around the outer sanctuary
+      const bushColors = [0x4c9e6c, 0x58ad78, 0x3f8f60];
+      for (let i = 0; i < 32; i++) {
+        const a = (i / 32) * Math.PI * 1.45 - Math.PI * 0.22; // arc behind/beside garden
+        const r = 20.5 + (i % 3) * 2.2;
+        const bx = Math.cos(a) * r;
+        const bz = Math.sin(a) * r + 4;
+        if (bz < -11.5 || bz > 23) continue;
+        const bg = new THREE.Group();
+        const bm = new THREE.MeshStandardMaterial({ color: bushColors[i % bushColors.length], roughness: 0.86 });
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.95 + (i % 2) * 0.35, 8, 7), bm);
+        puff.scale.set(1.25, 0.78, 1.1);
+        puff.position.y = 0.45;
+        bg.add(puff);
+        // Cute pink blossom dots on top of bush
+        for (let d = 0; d < 4; d++) {
+          const fm = new THREE.Mesh(
+            new THREE.SphereGeometry(0.14, 5, 5),
+            new THREE.MeshBasicMaterial({ color: flowerPalette[(i + d) % flowerPalette.length] })
+          );
+          const fa = (d / 4) * Math.PI * 2 + i;
+          fm.position.set(Math.cos(fa) * 0.65, 0.82, Math.sin(fa) * 0.55);
+          bg.add(fm);
+        }
+        bg.position.set(bx, getGroundY(bx, bz), bz);
+        scene.add(bg);
+      }
+
+      // Romantic Floral Wooden Entrance Arch right in front of Spawn (0, 12.6)
+      function createFlowerArch(x, z) {
+        const arch = new THREE.Group();
+        const wood = new THREE.MeshStandardMaterial({ color: 0xf6eae6, roughness: 0.72 });
+        const postGeo = new THREE.CylinderGeometry(0.14, 0.16, 3.6, 8);
+        const postL = new THREE.Mesh(postGeo, wood);
+        postL.position.set(-2.1, 1.8, 0);
+        const postR = postL.clone();
+        postR.position.x = 2.1;
+        const topArc = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.15, 8, 28, Math.PI), wood);
+        topArc.position.set(0, 3.55, 0);
+        arch.add(postL, postR, topArc);
+
+        // Dense blossoms & draping warm fairy lights along the arch
+        for (let i = 0; i <= 16; i++) {
+          const t = i / 16;
+          const ang = Math.PI * t;
+          const ax = Math.cos(ang) * 2.12;
+          const ay = 3.55 + Math.sin(ang) * 2.12;
+          const bl = new THREE.Mesh(
+            new THREE.SphereGeometry(0.24 + (i % 2) * 0.08, 7, 7),
+            new THREE.MeshStandardMaterial({
+              color: flowerPalette[i % flowerPalette.length],
+              emissive: flowerPalette[i % flowerPalette.length],
+              emissiveIntensity: 0.22,
+              roughness: 0.5
+            })
+          );
+          bl.position.set(ax, ay, (Math.random() - 0.5) * 0.25);
+          arch.add(bl);
+
+          if (i % 2 === 0) {
+            const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+              map: warmGlowTex,
+              color: 0xffeeb8,
+              transparent: true,
+              opacity: 0.92,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false
+            }));
+            glow.position.set(ax * 0.96, ay - 0.2, 0.1);
+            glow.scale.setScalar(0.75);
+            arch.add(glow);
+          }
+        }
+        arch.position.set(x, getGroundY(x, z), z);
+        scene.add(arch);
+      }
+      createFlowerArch(0, 12.6);
+
+      // Cute Glowing Glass Fairy Lanterns lining the pathways & beach
+      const lanternSprites = [];
+      function createLantern(x, z, tall = false) {
+        const g = new THREE.Group();
+        const postH = tall ? 1.9 : 0.42;
+        if (tall) {
+          const pole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.045, 0.06, postH, 6),
+            new THREE.MeshStandardMaterial({ color: 0x5c3e3e, roughness: 0.85 })
+          );
+          pole.position.y = postH / 2;
+          g.add(pole);
+        }
+        const jar = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14, 0.13, 0.3, 8),
+          new THREE.MeshBasicMaterial({ color: 0xffeec2, transparent: true, opacity: 0.95 })
+        );
+        jar.position.y = tall ? postH + 0.05 : 0.16;
+        g.add(jar);
+        const cap = new THREE.Mesh(
+          new THREE.ConeGeometry(0.18, 0.14, 8),
+          new THREE.MeshStandardMaterial({ color: 0x6b4744, roughness: 0.7 })
+        );
+        cap.position.y = tall ? postH + 0.24 : 0.34;
+        g.add(cap);
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: warmGlowTex,
+          color: 0xffdf9e,
+          transparent: true,
+          opacity: 0.92,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }));
+        halo.position.y = jar.position.y;
+        halo.scale.setScalar(tall ? 1.65 : 1.15);
+        g.add(halo);
+        lanternSprites.push({ sprite: halo, phase: Math.random() * Math.PI * 2, base: tall ? 1.65 : 1.15 });
+        g.position.set(x, getGroundY(x, z), z);
+        scene.add(g);
+      }
+
+      [
+        [-2.2, 10.6, false], [2.2, 10.6, false],
+        [-2.1, -9.2, false], [2.1, -9.2, false],
+        [-14.6, 0, true], [14.6, 0, true],
+        [-2.4, -15.8, false], [2.4, -15.8, false],
+        [-2.5, -22.2, false], [2.5, -22.2, false],
+        [-7.5, -24.5, true], [7.5, -24.5, true]
+      ].forEach(([lx, lz, tall]) => createLantern(lx, lz, tall));
+
+      // =====================================================================
+      //  MAGICAL LILY-PAD WISHING POND (RIGHT MEADOW, x = 11.2, z = 8.8)
+      // =====================================================================
+      const pondPos = new THREE.Vector3(11.2, getGroundY(11.2, 8.8), 8.8);
+      const pondGroup = new THREE.Group();
+      const pondRim = new THREE.Mesh(
+        new THREE.TorusGeometry(3.15, 0.28, 8, 28),
+        new THREE.MeshStandardMaterial({ color: 0xdec8d4, roughness: 0.88 })
+      );
+      pondRim.rotation.x = Math.PI / 2;
+      pondRim.position.y = 0.05;
+      pondGroup.add(pondRim);
+
+      const pondWater = new THREE.Mesh(
+        new THREE.CircleGeometry(3.1, 28),
+        new THREE.MeshStandardMaterial({
+          color: 0x3ec6f0,
+          emissive: 0x2688d4,
+          emissiveIntensity: 0.45,
+          roughness: 0.08,
+          metalness: 0.65
+        })
+      );
+      pondWater.rotation.x = -Math.PI / 2;
+      pondWater.position.y = 0.08;
+      pondGroup.add(pondWater);
+
+      // Cute floating lily pads & pink lotus flowers
+      const padMat = new THREE.MeshStandardMaterial({ color: 0x4fb074, roughness: 0.72 });
+      const lotusCoords = [[-1.1, -0.7], [0.95, 0.55], [-0.4, 1.35], [1.3, -1.05], [0.1, -0.1]];
+      lotusCoords.forEach(([px, pz], i) => {
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 12, 1, false, 0.25, Math.PI * 1.85), padMat);
+        pad.position.set(px, 0.11, pz);
+        pad.rotation.y = i * 1.3;
+        pondGroup.add(pad);
+        if (i < 4) {
+          const lotus = new THREE.Mesh(
+            new THREE.ConeGeometry(0.22, 0.22, 7),
+            new THREE.MeshStandardMaterial({
+              color: i % 2 === 0 ? 0xffb8d8 : 0xfff0f6,
+              emissive: 0xffa6d2,
+              emissiveIntensity: 0.28,
+              roughness: 0.35
+            })
+          );
+          lotus.rotation.x = Math.PI;
+          lotus.position.set(px, 0.21, pz);
+          pondGroup.add(lotus);
+        }
+      });
+      pondGroup.position.copy(pondPos);
+      scene.add(pondGroup);
+
+      // =====================================================================
+      //  PICNIC BLANKET & ADORABLE SLEEPY CAPYBARA (LEFT MEADOW, x=-10.5, z=10.2)
+      // =====================================================================
+      const capyWorld = new THREE.Vector3(-10.5, getGroundY(-10.5, 10.2), 10.2);
+      const blanket = new THREE.Mesh(
+        new THREE.BoxGeometry(3.8, 0.07, 3.0),
+        new THREE.MeshStandardMaterial({ color: 0xfad0df, roughness: 0.9 })
+      );
+      blanket.position.set(capyWorld.x, capyWorld.y + 0.05, capyWorld.z);
+      blanket.rotation.y = 0.24;
+      scene.add(blanket);
+
+      // Cozy gingham stripe accent
+      const stripe = new THREE.Mesh(
+        new THREE.BoxGeometry(3.82, 0.074, 0.72),
+        new THREE.MeshStandardMaterial({ color: 0xfff4f2, roughness: 0.9 })
+      );
+      stripe.position.set(capyWorld.x, capyWorld.y + 0.052, capyWorld.z);
+      stripe.rotation.y = 0.24;
+      scene.add(stripe);
+
+      // Picnic lantern & basket
+      const basket = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 0.42, 0.5),
+        new THREE.MeshStandardMaterial({ color: 0xc99668, roughness: 0.85 })
+      );
+      basket.position.set(capyWorld.x + 1.05, capyWorld.y + 0.26, capyWorld.z - 0.75);
+      basket.rotation.y = -0.35;
+      scene.add(basket);
+      createLantern(capyWorld.x - 1.35, capyWorld.z - 0.9, false);
+
+      // Super-cute round Capybara with happy closed eyes, blush cheeks & yuzu orange on head!
+      const capyGroup = new THREE.Group();
+      const capyBrown = new THREE.MeshStandardMaterial({ color: 0xa87450, roughness: 0.84 });
+      const capyDark = new THREE.MeshStandardMaterial({ color: 0x613d28, roughness: 0.75 });
+      const blushMat = new THREE.MeshBasicMaterial({ color: 0xff9ec2 });
+
+      const cBody = new THREE.Mesh(new THREE.SphereGeometry(0.76, 16, 14), capyBrown);
+      cBody.scale.set(1.28, 0.82, 0.92);
+      cBody.position.y = 0.56;
+      const cHead = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 12), capyBrown);
+      cHead.scale.set(1.18, 0.88, 0.86);
+      cHead.position.set(0.86, 0.96, 0);
+      const cSnout = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.48), capyDark);
+      cSnout.position.set(1.26, 0.88, 0);
+      const earL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), capyDark);
+      earL.position.set(0.58, 1.32, 0.26);
+      const earR = earL.clone();
+      earR.position.z = -0.26;
+      // Happy tiny eyes + rosy cheeks
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.14), capyDark);
+      eyeL.position.set(1.06, 1.07, 0.34);
+      const eyeR = eyeL.clone();
+      eyeR.position.z = -0.34;
+      const blushL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), blushMat);
+      blushL.position.set(1.06, 0.91, 0.38);
+      blushL.scale.set(0.7, 0.55, 0.4);
+      const blushR = blushL.clone();
+      blushR.position.z = -0.38;
+      // Cute little orange/yuzu resting on its head!
+      const yuzu = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xffa438, emissive: 0xff7b1c, emissiveIntensity: 0.15, roughness: 0.42 })
+      );
+      yuzu.position.set(0.82, 1.46, 0);
+      const yuzuLeaf = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07, 6, 5),
+        new THREE.MeshStandardMaterial({ color: 0x4db55c, roughness: 0.6 })
+      );
+      yuzuLeaf.scale.set(1.5, 0.35, 0.8);
+      yuzuLeaf.position.set(0.88, 1.63, 0.04);
+      capyGroup.add(cBody, cHead, cSnout, earL, earR, eyeL, eyeR, blushL, blushR, yuzu, yuzuLeaf);
+      capyGroup.position.set(capyWorld.x - 0.1, capyWorld.y + 0.08, capyWorld.z + 0.15);
+      capyGroup.rotation.y = -0.58;
+      scene.add(capyGroup);
+
+      let capyBounce = 0;
+
+      // Floating cute hearts when petting capybara
+      const heartParticles = [];
+      function spawnHearts(origin) {
+        for (let i = 0; i < 8; i++) {
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: glowTex,
+            color: i % 2 === 0 ? 0xff9ec8 : 0xffd6ec,
+            transparent: true,
+            opacity: 1,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          }));
+          sp.position.set(
+            origin.x + (Math.random() - 0.5) * 1.3,
+            origin.y + 1.4 + Math.random() * 0.4,
+            origin.z + (Math.random() - 0.5) * 1.3
+          );
+          sp.scale.setScalar(0.45 + Math.random() * 0.25);
+          scene.add(sp);
+          heartParticles.push({
+            sprite: sp,
+            vel: new THREE.Vector3((Math.random() - 0.5) * 0.7, 1.2 + Math.random() * 0.7, (Math.random() - 0.5) * 0.7),
+            life: 1.0
+          });
+        }
+      }
+
+      // =====================================================================
+      //  ROMANTIC BEACH BENCH, STRING LIGHTS, SEASHELLS & STARFISH
+      // =====================================================================
+      const benchPos = new THREE.Vector3(0, getGroundY(0, -23.6), -23.6);
+      const benchGroup = new THREE.Group();
+      const woodWarm = new THREE.MeshStandardMaterial({ color: 0xa46d52, roughness: 0.78 });
+      const woodDark = new THREE.MeshStandardMaterial({ color: 0x6e4637, roughness: 0.85 });
+
+      const bSeat = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.16, 0.96), woodWarm);
+      bSeat.position.y = 0.72;
+      const bBack = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.92, 0.14), woodWarm);
+      bBack.position.set(0, 1.28, 0.42);
+      bBack.rotation.x = 0.12;
+      const bLegL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.72, 0.78), woodDark);
+      bLegL.position.set(-1.55, 0.36, 0);
+      const bLegR = bLegL.clone(); bLegR.position.x = 1.55;
+      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.82), woodDark);
+      armL.position.set(-1.75, 1.04, 0.04);
+      const armR = armL.clone(); armR.position.x = 1.75;
+
+      // Soft pastel pink folded blanket draped on bench seat
+      const throwBlanket = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.12, 1.04),
+        new THREE.MeshStandardMaterial({ color: 0xffbfd6, roughness: 0.92 })
+      );
+      throwBlanket.position.set(0.88, 0.82, -0.02);
+
+      // Cozy steaming ceramic mug
+      const mug = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.1, 0.24, 12),
+        new THREE.MeshStandardMaterial({ color: 0xfff5f6, roughness: 0.4 })
+      );
+      mug.position.set(1.45, 0.94, -0.08);
+      benchGroup.add(bSeat, bBack, bLegL, bLegR, armL, armR, throwBlanket, mug);
+
+      // Overhead romantic fairy string lights behind the bench (framing the sunset without blocking!)
+      const pL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 4.4, 7), woodDark);
+      pL.position.set(-3.4, 2.1, 0.75);
+      const pR = pL.clone(); pR.position.x = 3.4;
+      benchGroup.add(pL, pR);
+
+      for (let i = 0; i <= 14; i++) {
+        const u = i / 14;
+        const bx = THREE.MathUtils.lerp(-3.4, 3.4, u);
+        const sag = Math.sin(u * Math.PI) * 0.65;
+        const by = 4.15 - sag;
+        const bulb = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: warmGlowTex,
+          color: i % 2 === 0 ? 0xffdf9e : 0xffc6df,
+          transparent: true,
+          opacity: 0.95,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }));
+        bulb.position.set(bx, by, 0.75);
+        bulb.scale.setScalar(0.58);
+        benchGroup.add(bulb);
+      }
+
+      benchGroup.position.copy(benchPos);
+      scene.add(benchGroup);
+
+      // =====================================================================
+      //  SCULPTED 5-ARM STARFISH & PEARLY SEASHELLS ON THE SHORE
+      // =====================================================================
+      const starfishColors = [0xff8c7a, 0xffa6c2, 0xffc694, 0xd8a8ff, 0xff7890, 0xffe08a];
+      function createStarfish(colHex, scale = 1) {
+        const g = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({
+          color: colHex,
+          emissive: colHex,
+          emissiveIntensity: 0.22,
+          roughness: 0.42
+        });
+        const center = new THREE.Mesh(new THREE.SphereGeometry(0.14 * scale, 8, 6), mat);
+        center.scale.set(1, 0.42, 1);
+        g.add(center);
+        for (let a = 0; a < 5; a++) {
+          const ang = (a / 5) * Math.PI * 2;
+          const arm = new THREE.Mesh(new THREE.ConeGeometry(0.115 * scale, 0.42 * scale, 6), mat);
+          arm.rotation.z = Math.PI / 2;
+          arm.rotation.y = -ang;
+          arm.scale.set(0.45, 1, 1);
+          arm.position.set(Math.cos(ang) * 0.21 * scale, 0.01, Math.sin(ang) * 0.21 * scale);
+          g.add(arm);
+        }
+        return g;
+      }
+
+      // Scatter 20 adorable 5-pointed starfish along the rosy shoreline & wet sand
+      for (let i = 0; i < 20; i++) {
+        const sx = (Math.random() - 0.5) * 32;
+        const sz = -20.5 - Math.random() * 7.5;
+        const star = createStarfish(starfishColors[i % starfishColors.length], 0.85 + Math.random() * 0.45);
+        star.position.set(sx, getGroundY(sx, sz) + 0.05, sz);
+        star.rotation.y = Math.random() * Math.PI * 2;
+        scene.add(star);
+      }
+
+      // Pearly spiral seashells scattered around the sand
+      const shellColors = [0xffd4e4, 0xffe8d6, 0xfff5f0, 0xe8d8ff, 0xc8f0ff];
+      for (let i = 0; i < 28; i++) {
+        const sx = (Math.random() - 0.5) * 36;
+        const sz = -17.0 - Math.random() * 10.5;
+        const sh = new THREE.Mesh(
+          i % 2 === 0 ? new THREE.ConeGeometry(0.13, 0.28, 7) : new THREE.SphereGeometry(0.15, 7, 5),
+          new THREE.MeshStandardMaterial({
+            color: shellColors[i % shellColors.length],
+            emissive: shellColors[i % shellColors.length],
+            emissiveIntensity: 0.16,
+            roughness: 0.35,
+            metalness: 0.18
+          })
+        );
+        sh.rotation.set(Math.PI / 2 * (i % 2 === 0 ? 0.92 : 0), Math.random() * Math.PI * 2, 0);
+        sh.scale.set(1.15, 0.65, 0.95);
+        sh.position.set(sx, getGroundY(sx, sz) + 0.04, sz);
+        scene.add(sh);
+      }
+
+      // =====================================================================
+      //  GRACEFUL LEAPING DOLPHINS IN THE SHIMMERY BLUE OCEAN (5 DOLPHINS!)
+      // =====================================================================
+      const dolphins = [];
+      const dolphinSplashes = [];
+      const dolphinMat = new THREE.MeshStandardMaterial({
+        color: 0x6ec2f5,
+        emissive: 0x2060aa,
+        emissiveIntensity: 0.28,
+        roughness: 0.18,
+        metalness: 0.45
+      });
+      const dolphinBellyMat = new THREE.MeshStandardMaterial({
+        color: 0xdff6ff,
+        emissive: 0x7ac8ff,
+        emissiveIntensity: 0.2,
+        roughness: 0.25
+      });
+
+      function createDolphin() {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.65, 14, 12), dolphinMat);
+        body.scale.set(0.62, 0.66, 2.35);
+        g.add(body);
+        const belly = new THREE.Mesh(new THREE.SphereGeometry(0.54, 12, 10), dolphinBellyMat);
+        belly.scale.set(0.56, 0.42, 1.9);
+        belly.position.set(0, -0.18, 0.08);
+        g.add(belly);
+        const snout = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.95, 10), dolphinMat);
+        snout.rotation.x = Math.PI / 2;
+        snout.position.set(0, -0.05, 1.65);
+        g.add(snout);
+        // Curved dorsal fin
+        const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.68, 6), dolphinMat);
+        dorsal.scale.set(0.28, 1, 1.15);
+        dorsal.rotation.x = -0.35;
+        dorsal.position.set(0, 0.56, -0.15);
+        g.add(dorsal);
+        // Side flippers
+        for (let s = -1; s <= 1; s += 2) {
+          const fin = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.72, 6), dolphinMat);
+          fin.scale.set(0.32, 1, 0.9);
+          fin.rotation.z = s * 1.12;
+          fin.rotation.x = -0.3;
+          fin.position.set(s * 0.46, -0.16, 0.42);
+          g.add(fin);
+        }
+        // Tail flukes
+        const tailBase = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.35, 8), dolphinMat);
+        tailBase.rotation.x = -Math.PI / 2;
+        tailBase.position.set(0, 0, -1.7);
+        g.add(tailBase);
+        for (let s = -1; s <= 1; s += 2) {
+          const fluke = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.75, 5), dolphinMat);
+          fluke.scale.set(0.25, 1, 0.95);
+          fluke.rotation.z = s * 1.35;
+          fluke.position.set(s * 0.34, 0.02, -2.3);
+          g.add(fluke);
+        }
+        return g;
+      }
+
+      const dolphinSpecs = [
+        { cx: -14, cz: -44, rx: 10, rz: 4.5, speed: 0.42, phase: 0.0, sc: 1.05 },
+        { cx: -11, cz: -46.5, rx: 10, rz: 4.5, speed: 0.42, phase: 0.35, sc: 0.78 }, // baby dolphin buddy!
+        { cx: 13, cz: -48, rx: 11, rz: 5.0, speed: 0.38, phase: 2.1, sc: 1.12 },
+        { cx: 2, cz: -58, rx: 15, rz: 6.0, speed: 0.34, phase: 4.2, sc: 1.25 },
+        { cx: -22, cz: -62, rx: 12, rz: 5.5, speed: 0.36, phase: 5.1, sc: 1.0 }
+      ];
+      dolphinSpecs.forEach(sp => {
+        const mesh = createDolphin();
+        mesh.scale.setScalar(sp.sc);
+        scene.add(mesh);
+        dolphins.push({ ...sp, mesh, lastAbove: false });
+      });
+
+      function spawnSplash(x, z) {
+        for (let i = 0; i < 8; i++) {
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: starTex,
+            color: 0xdff8ff,
+            transparent: true,
+            opacity: 0.95,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          }));
+          sp.position.set(x + (Math.random() - 0.5) * 1.2, -0.1, z + (Math.random() - 0.5) * 1.2);
+          sp.scale.setScalar(0.55 + Math.random() * 0.45);
+          scene.add(sp);
+          dolphinSplashes.push({
+            sprite: sp,
+            vel: new THREE.Vector3((Math.random() - 0.5) * 3.5, 2.8 + Math.random() * 2.5, (Math.random() - 0.5) * 3.5),
+            life: 0.85
+          });
+        }
+      }
+
+      // =====================================================================
+      //  CUTE SHIMMERING FISHES (POND KOI + SHALLOW OCEAN SCHOOL!)
+      // =====================================================================
+      const fishes = [];
+      const fishColors = [0xff8c66, 0xffd24d, 0xffa6d2, 0x4ee8ff, 0xfff4e0, 0xc8a4ff];
+      function createFish(colHex, sc = 1) {
+        const g = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({
+          color: colHex,
+          emissive: colHex,
+          emissiveIntensity: 0.38,
+          roughness: 0.25
+        });
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.18 * sc, 8, 6), mat);
+        body.scale.set(0.52, 0.72, 1.55);
+        g.add(body);
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.13 * sc, 0.26 * sc, 4), mat);
+        tail.rotation.x = Math.PI / 2;
+        tail.scale.set(0.32, 1, 1);
+        tail.position.set(0, 0, -0.3 * sc);
+        g.add(tail);
+        return { grp: g, tail };
+      }
+
+      // 6 glowing koi swimming gracefully inside the Wishing Pond!
+      for (let i = 0; i < 6; i++) {
+        const f = createFish(fishColors[i % fishColors.length], 0.85);
+        scene.add(f.grp);
+        fishes.push({
+          ...f,
+          cx: pondPos.x,
+          cz: pondPos.z,
+          y: pondPos.y + 0.08,
+          rx: 1.15 + (i % 3) * 0.45,
+          rz: 1.15 + ((i + 1) % 3) * 0.42,
+          speed: 0.55 + Math.random() * 0.35,
+          phase: (i / 6) * Math.PI * 2,
+          dir: i % 2 === 0 ? 1 : -1
+        });
+      }
+
+      // 18 colorful tropical shimmering fishes darting along the shallow beach water!
+      for (let i = 0; i < 18; i++) {
+        const f = createFish(fishColors[i % fishColors.length], 0.95 + Math.random() * 0.45);
+        scene.add(f.grp);
+        fishes.push({
+          ...f,
+          cx: (Math.random() - 0.5) * 28,
+          cz: -31.0 - Math.random() * 6.5,
+          y: -0.26 + Math.random() * 0.08,
+          rx: 2.6 + Math.random() * 3.8,
+          rz: 0.9 + Math.random() * 1.4,
+          speed: 0.65 + Math.random() * 0.55,
+          phase: Math.random() * Math.PI * 2,
+          dir: i % 2 === 0 ? 1 : -1
+        });
+      }
+
+      // =====================================================================
+      //  HANDCRAFTED STORYBOOK GARDEN SIGN ("How I bloom because you...")
+      // =====================================================================
+      const signWorld = new THREE.Vector3(2.85, getGroundY(2.85, 8.8), 8.8);
+      function createGardenSignTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 576;
+        const ctx = c.getContext('2d');
+        const bg = ctx.createLinearGradient(0, 0, 1024, 576);
+        bg.addColorStop(0, '#fff7f4');
+        bg.addColorStop(0.5, '#fae2ef');
+        bg.addColorStop(1, '#f8ebd8');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 1024, 576);
+
+        // Soft rose-gold storybook double frame
+        ctx.strokeStyle = '#d49a86';
+        ctx.lineWidth = 14;
+        ctx.strokeRect(24, 24, 976, 528);
+        ctx.strokeStyle = '#eabcc8';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(46, 46, 932, 484);
+
+        // Corner floral dots & tiny blue tulips
+        const corners = [[92, 92], [932, 92], [92, 484], [932, 484]];
+        corners.forEach(([x, y]) => {
+          ctx.fillStyle = '#38a8ff';
+          ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffb8d6';
+          ctx.beginPath(); ctx.arc(x + 24, y - 10, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x - 24, y + 10, 10, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Whimsical painted quote
+        ctx.fillStyle = '#5a2844';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '700 78px "Dancing Script", Georgia, cursive';
+        ctx.fillText('How I bloom', 512, 185);
+        ctx.fillText('because you have', 512, 288);
+        ctx.fillText('entered my life', 512, 392);
+
+        ctx.fillStyle = '#3b9eff';
+        ctx.font = '600 42px sans-serif';
+        ctx.fillText('🌷  ✨  💙', 512, 476);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      const signGroup = new THREE.Group();
+      const signPost = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.1, 1.85, 8),
+        new THREE.MeshStandardMaterial({ color: 0xeed8cc, roughness: 0.78 })
+      );
+      signPost.position.y = 0.92;
+      signGroup.add(signPost);
+      const signFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(2.38, 1.38, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0xd9a08c, roughness: 0.7 })
+      );
+      signFrame.position.set(0, 1.72, 0);
+      signGroup.add(signFrame);
+      const signFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.22, 1.24),
+        new THREE.MeshBasicMaterial({ map: createGardenSignTexture() })
+      );
+      signFace.position.set(0, 1.72, 0.068);
+      signGroup.add(signFace);
+      const signBack = signFace.clone();
+      signBack.rotation.y = Math.PI;
+      signBack.position.z = -0.068;
+      signGroup.add(signBack);
+      signGroup.position.copy(signWorld);
+      signGroup.rotation.y = -0.35; // angled gently toward approaching player!
+      scene.add(signGroup);
+      createLantern(signWorld.x + 1.05, signWorld.z + 0.35, false);
+
+      // =====================================================================
+      //  UNIQUE FAIRY TOUCHES: GLOWING TOADSTOOLS, LAVENDER SPIRES & BUBBLES
+      // =====================================================================
+      const shroomColors = [0xff96c2, 0xc89eff, 0x8ad8ff, 0xffbe94, 0xff82a8];
+      const shroomSpots = [
+        [-6.5, 11.5], [-5.8, 12.1], [-7.1, 12.3], [7.8, 11.2], [8.5, 11.8],
+        [-14.2, 6.2], [-15.0, 5.4], [14.5, 4.8], [15.2, 5.6], [-17.5, -5.0],
+        [17.2, -5.8], [-11.5, 14.2], [11.0, 13.8], [-3.2, 10.6], [4.4, 11.2],
+        [13.4, 11.6], [14.1, 10.9], [-12.8, 12.8], [-16.2, 10.5], [16.5, 9.2],
+        [-9.2, 15.2], [9.5, 15.5], [-19.2, 2.2], [19.4, 1.8]
+      ];
+      shroomSpots.forEach(([mx, mz], i) => {
+        const sc = 0.72 + (i % 3) * 0.24;
+        const mg = new THREE.Group();
+        const st = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11 * sc, 0.16 * sc, 0.42 * sc, 8),
+          new THREE.MeshStandardMaterial({ color: 0xfff0ea, roughness: 0.7 })
+        );
+        st.position.y = 0.21 * sc;
+        mg.add(st);
+        const capCol = shroomColors[i % shroomColors.length];
+        const cap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.32 * sc, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62),
+          new THREE.MeshStandardMaterial({
+            color: capCol,
+            emissive: capCol,
+            emissiveIntensity: 0.42,
+            roughness: 0.28
+          })
+        );
+        cap.position.y = 0.36 * sc;
+        mg.add(cap);
+        const dotMat = new THREE.MeshBasicMaterial({ color: 0xfffaf6 });
+        for (let d = 0; d < 4; d++) {
+          const da = (d / 4) * Math.PI * 2 + i;
+          const dot = new THREE.Mesh(new THREE.SphereGeometry(0.055 * sc, 5, 5), dotMat);
+          dot.position.set(Math.cos(da) * 0.2 * sc, 0.52 * sc, Math.sin(da) * 0.2 * sc);
+          mg.add(dot);
+        }
+        mg.position.set(mx, getGroundY(mx, mz), mz);
+        scene.add(mg);
+      });
+
+      // Tall dreamy instanced lavender spires framing the sanctuary (distinct from lilies!)
+      const lavCount = 190;
+      const lavGeo = new THREE.ConeGeometry(0.085, 0.78, 6);
+      lavGeo.translate(0, 0.86, 0);
+      const lavMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xa06eff,
+        emissiveIntensity: 0.25,
+        roughness: 0.52
+      });
+      const lavMesh = new THREE.InstancedMesh(lavGeo, lavMat, lavCount);
+      const lavColors = [0xb888ff, 0xd4a4ff, 0x9c7aff, 0xe0b6ff];
+      for (let i = 0; i < lavCount; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const rx = 14.5 + Math.random() * 8.5;
+        const rz = 7.6 + Math.random() * 10.5;
+        const lx = Math.cos(a) * rx;
+        const lz = Math.sin(a) * rz + 2.5;
+        if (lz < -12.8 || Math.abs(lx) < 13.6 && Math.abs(lz) < 6.8 || Math.hypot(lx - 11.2, lz - 8.8) < 4.0) {
+          dummy.position.set(0, -10, 0);
+          dummy.scale.setScalar(0.01);
+        } else {
+          dummy.position.set(lx, getGroundY(lx, lz), lz);
+          dummy.rotation.set((Math.random() - 0.5) * 0.14, Math.random() * Math.PI, (Math.random() - 0.5) * 0.14);
+          dummy.scale.set(0.95 + Math.random() * 0.45, 0.88 + Math.random() * 0.6, 0.95 + Math.random() * 0.45);
+        }
+        dummy.updateMatrix();
+        lavMesh.setMatrixAt(i, dummy.matrix);
+        lavMesh.setColorAt(i, new THREE.Color(lavColors[i % lavColors.length]));
+      }
+      lavMesh.instanceMatrix.needsUpdate = true;
+      lavMesh.instanceColor.needsUpdate = true;
+      scene.add(lavMesh);
+
+      // Floating Iridescent Sky-Pearl Bubbles drifting softly over the garden & wishing pond!
+      const bubbles = [];
+      const bubbleMat = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        emissive: 0xd0e8ff,
+        emissiveIntensity: 0.25,
+        transparent: true,
+        opacity: 0.42,
+        roughness: 0.05,
+        metalness: 0.1
+      });
+      for (let i = 0; i < 28; i++) {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.16 + Math.random() * 0.16, 10, 10), bubbleMat);
+        const bx = i < 8 ? pondPos.x + (Math.random() - 0.5) * 4.5 : (Math.random() - 0.5) * 30;
+        const bz = i < 8 ? pondPos.z + (Math.random() - 0.5) * 4.5 : -10 + Math.random() * 24;
+        const by = getGroundY(bx, bz) + 0.8 + Math.random() * 5.2;
+        b.position.set(bx, by, bz);
+        scene.add(b);
+        bubbles.push({ mesh: b, bx, bz, speed: 0.42 + Math.random() * 0.45, phase: Math.random() * Math.PI * 2 });
+      }
+
+      // =====================================================================
+      //  COLORFUL FLUTTERING BUTTERFLIES (48 ANIMATED WINGED CREATURES!)
+      // =====================================================================
+      const butterflyPalettes = [
+        ['#ff96ca', '#ffd6eb', '#ff5da6'], // sakura rose
+        ['#66d8ff', '#ccf4ff', '#28a0ff'], // morpho sky blue
+        ['#c89cff', '#f0dcff', '#9c66ff'], // fairy lavender
+        ['#ffd478', '#fff4cc', '#ff9e5e'], // golden peach
+        ['#7cf0d8', '#d8fff4', '#40c8c0'], // mint aqua
+        ['#ff9ea8', '#ffe0dc', '#ff6484']  // sunset coral
+      ];
+      const bfMaterials = butterflyPalettes.map(([p, s, tr]) => new THREE.MeshBasicMaterial({
+        map: createButterflyWingTexture(p, s, tr),
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      }));
+      const wingGeo = new THREE.PlaneGeometry(0.36, 0.34);
+      wingGeo.translate(0.18, 0, 0); // pivot along body axis
+
+      const butterflies = [];
+      for (let i = 0; i < 48; i++) {
+        const grp = new THREE.Group();
+        const mat = bfMaterials[i % bfMaterials.length];
+        const wingR = new THREE.Mesh(wingGeo, mat);
+        const wingL = new THREE.Mesh(wingGeo, mat);
+        wingL.scale.x = -1;
+        grp.add(wingR, wingL);
+        grp.scale.setScalar(0.85 + Math.random() * 0.65);
+
+        const homeX = i < 30 ? (Math.random() - 0.5) * 26 : (Math.random() - 0.5) * 40;
+        const homeZ = i < 30 ? (Math.random() - 0.5) * 14 : -8 + Math.random() * 24;
+        const homeY = 1.2 + Math.random() * 2.4;
+        scene.add(grp);
+        butterflies.push({
+          grp, wingL, wingR,
+          homeX, homeY, homeZ,
+          rx: 1.6 + Math.random() * 3.4,
+          rz: 1.4 + Math.random() * 3.2,
+          ry: 0.3 + Math.random() * 0.55,
+          speed: 0.32 + Math.random() * 0.48,
+          flapSpeed: 10 + Math.random() * 7,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // =====================================================================
+      //  GLOWING FIREFLIES WITH REAL SPARKLE TRAILS (56 FIREFLIES!)
+      // =====================================================================
+      const ffCount = 56;
+      const trailLen = 10; // glowing trailing sparkles behind each firefly!
+      const totalTrailPts = ffCount * trailLen;
+
+      const fireflies = [];
+      const ffHeadPos = new Float32Array(ffCount * 3);
+      const ffHeadCol = new Float32Array(ffCount * 3);
+      const trailPos = new Float32Array(totalTrailPts * 3);
+      const trailCol = new Float32Array(totalTrailPts * 3);
+
+      const ffColors = [
+        new THREE.Color(0xffe680), // warm golden honey
+        new THREE.Color(0xffb8e0), // fairy rose gold
+        new THREE.Color(0x9ceaff), // icy starlight blue
+        new THREE.Color(0xffe8c2)  // soft champagne
+      ];
+
+      for (let i = 0; i < ffCount; i++) {
+        const col = ffColors[i % ffColors.length];
+        const cx = i < 28 ? (Math.random() - 0.5) * 28 : (Math.random() - 0.5) * 44;
+        const cz = i < 28 ? (Math.random() - 0.5) * 14 : -24 + Math.random() * 44;
+        const cy = 1.0 + Math.random() * 3.2;
+        const history = [];
+        for (let k = 0; k < trailLen; k++) {
+          history.push(new THREE.Vector3(cx, cy, cz));
+          const ti = i * trailLen + k;
+          const fade = 1 - k / trailLen;
+          trailPos[ti * 3] = cx;
+          trailPos[ti * 3 + 1] = cy;
+          trailPos[ti * 3 + 2] = cz;
+          trailCol[ti * 3] = col.r * fade * 0.9;
+          trailCol[ti * 3 + 1] = col.g * fade * 0.9;
+          trailCol[ti * 3 + 2] = col.b * fade * 0.9;
+        }
+        ffHeadCol[i * 3] = col.r;
+        ffHeadCol[i * 3 + 1] = col.g;
+        ffHeadCol[i * 3 + 2] = col.b;
+        fireflies.push({
+          cx, cy, cz,
+          rx: 2.0 + Math.random() * 4.5,
+          rz: 2.0 + Math.random() * 4.2,
+          ry: 0.45 + Math.random() * 0.95,
+          speed: 0.25 + Math.random() * 0.35,
+          phase: Math.random() * Math.PI * 2,
+          color: col,
+          history,
+          timer: 0
+        });
+      }
+
+      const ffHeadGeo = new THREE.BufferGeometry();
+      ffHeadGeo.setAttribute('position', new THREE.BufferAttribute(ffHeadPos, 3));
+      ffHeadGeo.setAttribute('color', new THREE.BufferAttribute(ffHeadCol, 3));
+      const ffHeadPoints = new THREE.Points(ffHeadGeo, new THREE.PointsMaterial({
+        size: 0.62,
+        map: warmGlowTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.98,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      }));
+      scene.add(ffHeadPoints);
+
+      const ffTrailGeo = new THREE.BufferGeometry();
+      ffTrailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+      ffTrailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
+      const ffTrailPoints = new THREE.Points(ffTrailGeo, new THREE.PointsMaterial({
+        size: 0.34,
+        map: starTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.88,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      }));
+      scene.add(ffTrailPoints);
+
+      // =====================================================================
+      //  GLOBAL SHIMMERING FAIRY DUST & DRIFTING BLOSSOM PETALS
+      // =====================================================================
+      const dustCount = 460;
+      const dustGeo = new THREE.BufferGeometry();
+      const dustPos = new Float32Array(dustCount * 3);
+      const dustCol = new Float32Array(dustCount * 3);
+      const dustC = [new THREE.Color(0xfff4cc), new THREE.Color(0xffcce6), new THREE.Color(0xc2ecff), new THREE.Color(0xe6c8ff)];
+      for (let i = 0; i < dustCount; i++) {
+        dustPos[i * 3] = (Math.random() - 0.5) * 64;
+        dustPos[i * 3 + 1] = 0.5 + Math.random() * 11;
+        dustPos[i * 3 + 2] = -28 + Math.random() * 54;
+        const c = dustC[i % dustC.length];
+        dustCol[i * 3] = c.r; dustCol[i * 3 + 1] = c.g; dustCol[i * 3 + 2] = c.b;
+      }
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+      dustGeo.setAttribute('color', new THREE.BufferAttribute(dustCol, 3));
+      const fairyDustMat = new THREE.PointsMaterial({
+        size: 0.38,
+        map: starTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.86,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const fairyDust = new THREE.Points(dustGeo, fairyDustMat);
+      scene.add(fairyDust);
+
+      // Drifting pink cherry blossom petals across the whole breeze
+      const petalCount = 190;
+      const petalGeo = new THREE.BufferGeometry();
+      const petalPos = new Float32Array(petalCount * 3);
+      const petalVel = [];
+      for (let i = 0; i < petalCount; i++) {
+        petalPos[i * 3] = (Math.random() - 0.5) * 58;
+        petalPos[i * 3 + 1] = 0.4 + Math.random() * 10;
+        petalPos[i * 3 + 2] = -22 + Math.random() * 44;
+        petalVel.push({
+          dx: 0.55 + Math.random() * 0.65,
+          dy: -0.45 - Math.random() * 0.45,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+      petalGeo.setAttribute('position', new THREE.BufferAttribute(petalPos, 3));
+      const driftingPetals = new THREE.Points(petalGeo, new THREE.PointsMaterial({
+        size: 0.42,
+        map: petalTex,
+        color: 0xffd2e6,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false
+      }));
+      driftingPetals.frustumCulled = false;
+      scene.add(driftingPetals);
+
+      // Magic Water & Bloom Shower Particles
+      const dropCount = 260;
+      const dropGeo = new THREE.BufferGeometry();
+      const dropPos = new Float32Array(dropCount * 3);
+      for (let i = 0; i < dropCount; i++) {
+        dropPos[i * 3] = (Math.random() - 0.5) * 26;
+        dropPos[i * 3 + 1] = 1 + Math.random() * 7;
+        dropPos[i * 3 + 2] = (Math.random() - 0.5) * 12;
+      }
+      dropGeo.setAttribute('position', new THREE.BufferAttribute(dropPos, 3));
+      const dropMat = new THREE.PointsMaterial({
+        color: 0xbef2ff,
+        size: 0.42,
+        map: starTex,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const waterShower = new THREE.Points(dropGeo, dropMat);
+      waterShower.frustumCulled = false;
+      scene.add(waterShower);
+
+      // =====================================================================
+      //  FLOATING WISH SKY LANTERNS (INTERACTIVE!)
+      // =====================================================================
+      const skyLanterns = [];
+      function releaseSkyLantern(originX, originZ) {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.28, 0.2, 0.56, 10),
+          new THREE.MeshBasicMaterial({ color: 0xffd5a6, transparent: true, opacity: 0.94 })
+        );
+        g.add(body);
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: warmGlowTex,
+          color: 0xffbe88,
+          transparent: true,
+          opacity: 0.92,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }));
+        halo.scale.setScalar(2.4);
+        g.add(halo);
+        g.position.set(originX, Math.max(1.5, getGroundY(originX, originZ) + 1.8), originZ);
+        scene.add(g);
+        skyLanterns.push({
+          grp: g,
+          vx: (Math.random() - 0.5) * 0.8,
+          vy: 1.85 + Math.random() * 0.7,
+          vz: -2.4 - Math.random() * 1.4,
+          phase: Math.random() * Math.PI * 2,
+          life: 24
+        });
+      }
+
+      // =====================================================================
+      //  POOLED MULTI-STAGE FIREWORKS (ROCKETS, HEARTS, WILLOWS & RINGS!)
+      // =====================================================================
+      const MAX_FW_SPARKS = 1400;
+      const fwPosArr = new Float32Array(MAX_FW_SPARKS * 3);
+      const fwColArr = new Float32Array(MAX_FW_SPARKS * 3);
+      const fwPool = [];
+      for (let i = 0; i < MAX_FW_SPARKS; i++) {
+        fwPool.push({
+          active: false,
+          x: 0, y: -999, z: 0,
+          vx: 0, vy: 0, vz: 0,
+          r: 1, g: 1, b: 1,
+          life: 0, maxLife: 1,
+          gravity: 5.0
+        });
+        fwPosArr[i * 3 + 1] = -999;
+      }
+      let fwCursor = 0;
+
+      const fwGeo = new THREE.BufferGeometry();
+      fwGeo.setAttribute('position', new THREE.BufferAttribute(fwPosArr, 3));
+      fwGeo.setAttribute('color', new THREE.BufferAttribute(fwColArr, 3));
+      const fwPoints = new THREE.Points(fwGeo, new THREE.PointsMaterial({
+        size: 3.4,
+        map: starTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      }));
+      fwPoints.frustumCulled = false;
+      scene.add(fwPoints);
+
+      function emitSpark(x, y, z, vx, vy, vz, col, life, gravity = 4.6) {
+        const p = fwPool[fwCursor];
+        fwCursor = (fwCursor + 1) % MAX_FW_SPARKS;
+        p.active = true;
+        p.x = x; p.y = y; p.z = z;
+        p.vx = vx; p.vy = vy; p.vz = vz;
+        p.r = col.r; p.g = col.g; p.b = col.b;
+        p.life = life; p.maxLife = life;
+        p.gravity = gravity;
+      }
+
+      const fwPalette = [
+        new THREE.Color(0xff4da6), // vivid rose pink
+        new THREE.Color(0xffcf40), // radiant gold
+        new THREE.Color(0x3be8ff), // glowing sky cyan
+        new THREE.Color(0xc47aff), // luminous lavender
+        new THREE.Color(0xff725c), // warm coral red
+        new THREE.Color(0x7affcb)  // fairy mint
+      ];
+
+      const fwRockets = [];
+      let fwFlashIntensity = 0;
+      let fwFlashCol = new THREE.Color(0xffc6df);
+
+      let fwSeq = 0;
+      function launchFireworkRocket(forceKind = -1) {
+        const tx = forceKind === 0 ? -16 + (Math.random() - 0.5) * 6 : (forceKind === 1 ? 16 + (Math.random() - 0.5) * 6 : (Math.random() - 0.5) * 62);
+        const tz = -68 - Math.random() * 24;
+        const targetY = 14 + Math.random() * 11;
+        const col = fwPalette[fwSeq % fwPalette.length];
+        const kind = forceKind >= 0 ? forceKind : (fwSeq % 4);
+        fwSeq++;
+        fwRockets.push({
+          x: tx + (Math.random() - 0.5) * 4,
+          y: -0.5,
+          z: tz,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: 23 + Math.random() * 6,
+          targetY,
+          col,
+          kind
+        });
+      }
+
+      function burstFirework(rk) {
+        const c1 = rk.col;
+        const c2 = fwPalette[(Math.floor(Math.random() * fwPalette.length))];
+        fwFlashIntensity = 1.0;
+        fwFlashCol.copy(c1);
+        playFireworkPop();
+
+        if (rk.kind === 0) {
+          // Crisp 5-Pointed Sparkling Star Burst!
+          const spikes = 5;
+          const totalPts = 95;
+          const outerR = 14.5;
+          const innerR = 5.8;
+          for (let i = 0; i < totalPts; i++) {
+            const u = i / totalPts;
+            const seg = u * spikes * 2;
+            const segIdx = Math.floor(seg);
+            const segF = seg - segIdx;
+            const a0 = (segIdx / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
+            const a1 = ((segIdx + 1) / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
+            const r0 = segIdx % 2 === 0 ? outerR : innerR;
+            const r1 = segIdx % 2 === 0 ? innerR : outerR;
+            const vx = THREE.MathUtils.lerp(Math.cos(a0) * r0, Math.cos(a1) * r1, segF);
+            const vy = THREE.MathUtils.lerp(Math.sin(a0) * r0, Math.sin(a1) * r1, segF);
+            emitSpark(rk.x, rk.y, rk.z, vx, vy, (Math.random() - 0.5) * 1.8, i % 5 === 0 ? new THREE.Color(0xfff6d2) : c1, 2.3 + Math.random() * 0.45, 2.5);
+          }
+          // Glowing center star sparkle cluster
+          for (let i = 0; i < 20; i++) {
+            const a = (i / 20) * Math.PI * 2;
+            const sp = 2.5 + Math.random() * 2.2;
+            emitSpark(rk.x, rk.y, rk.z, Math.cos(a) * sp, Math.sin(a) * sp, (Math.random() - 0.5) * 1.2, c2, 1.8 + Math.random() * 0.3, 2.2);
+          }
+        } else if (rk.kind === 1) {
+          // Dreamy Triple Galaxy Spiral Burst!
+          const arms = 3;
+          const ptsPerArm = 36;
+          for (let arm = 0; arm < arms; arm++) {
+            const armOffset = (arm / arms) * Math.PI * 2;
+            const armCol = fwPalette[(fwSeq + arm) % fwPalette.length];
+            for (let k = 0; k < ptsPerArm; k++) {
+              const frac = k / ptsPerArm;
+              const angle = armOffset + frac * Math.PI * 3.1; // graceful swirling coil
+              const rad = 1.6 + frac * 14.5;
+              const vx = Math.cos(angle) * rad;
+              const vy = Math.sin(angle) * rad;
+              emitSpark(rk.x, rk.y, rk.z, vx, vy, (Math.random() - 0.5) * 2.0, k % 3 === 0 ? new THREE.Color(0xffffff) : armCol, 2.1 + frac * 0.65, 2.4);
+            }
+          }
+        } else if (rk.kind === 2) {
+          // Double Counter-Offset Star Halo!
+          const spikes = 5;
+          for (let ring = 0; ring < 2; ring++) {
+            const outerR = ring === 0 ? 15.0 : 8.5;
+            const innerR = ring === 0 ? 6.2 : 3.6;
+            const rot = ring === 0 ? -Math.PI / 2 : -Math.PI / 2 + Math.PI / 5;
+            const col = ring === 0 ? c1 : new THREE.Color(0xffe066);
+            const n = ring === 0 ? 65 : 45;
+            for (let i = 0; i < n; i++) {
+              const seg = (i / n) * spikes * 2;
+              const idx = Math.floor(seg);
+              const f = seg - idx;
+              const a0 = (idx / (spikes * 2)) * Math.PI * 2 + rot;
+              const a1 = ((idx + 1) / (spikes * 2)) * Math.PI * 2 + rot;
+              const r0 = idx % 2 === 0 ? outerR : innerR;
+              const r1 = idx % 2 === 0 ? innerR : outerR;
+              const vx = THREE.MathUtils.lerp(Math.cos(a0) * r0, Math.cos(a1) * r1, f);
+              const vy = THREE.MathUtils.lerp(Math.sin(a0) * r0, Math.sin(a1) * r1, f);
+              emitSpark(rk.x, rk.y, rk.z, vx, vy, (Math.random() - 0.5) * 1.6, col, 2.2 + Math.random() * 0.4, 2.6);
+            }
+          }
+        } else {
+          // Golden Shimmering Willow with Inner Spiral!
+          const gold = new THREE.Color(0xffe084);
+          for (let i = 0; i < 68; i++) {
+            const th = Math.random() * Math.PI * 2;
+            const ph = Math.acos(2 * Math.random() - 1);
+            const sp = 5.5 + Math.random() * 9.5;
+            emitSpark(rk.x, rk.y, rk.z,
+              Math.sin(ph) * Math.cos(th) * sp,
+              Math.cos(ph) * sp + 2,
+              Math.sin(ph) * Math.sin(th) * sp,
+              gold, 2.5 + Math.random() * 0.7, 5.4);
+          }
+          for (let k = 0; k < 42; k++) {
+            const f = k / 42;
+            const ang = f * Math.PI * 4.2;
+            const rad = 1.5 + f * 9.5;
+            emitSpark(rk.x, rk.y, rk.z, Math.cos(ang) * rad, Math.sin(ang) * rad, (Math.random() - 0.5) * 1.5, c1, 2.1 + Math.random() * 0.4, 2.4);
+          }
+        }
+      }
+
+      // =====================================================================
+      //  OPTIONAL COZY WEB AUDIO (OCEAN, MUSIC BOX CHIMES & SFX)
+      // =====================================================================
+      let audioCtx = null;
+      let soundOn = false;
+      let oceanGain = null;
+      let chimeInterval = null;
+      const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function playChime(freq = 659.25, vol = 0.045, dur = 1.2) {
+        if (!soundOn) return;
+        try {
+          const ctx = ensureAudio();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime);
+          gain.gain.linearRampToValueAtTime(vol, ctx.currentTime + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + dur + 0.05);
+        } catch (e) {}
+      }
+
+      function playFireworkPop() {
+        if (!soundOn) return;
+        try {
+          const ctx = ensureAudio();
+          if (!ctx) return;
+          const len = Math.floor(ctx.sampleRate * 0.25);
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.06));
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 680;
+          const g = ctx.createGain();
+          g.gain.value = 0.055;
+          src.connect(filter);
+          filter.connect(g);
+          g.connect(ctx.destination);
+          src.start();
+          playChime(pentatonic[Math.floor(Math.random() * pentatonic.length)] * 1.5, 0.02, 0.75);
+        } catch (e) {}
+      }
+
+      function startAmbient() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        if (!oceanGain) {
+          const bufLen = ctx.sampleRate * 3;
+          const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+          const out = buf.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0;
+          for (let i = 0; i < bufLen; i++) {
+            const w = Math.random() * 2 - 1;
+            b0 = 0.997 * b0 + w * 0.029;
+            b1 = 0.985 * b1 + w * 0.032;
+            b2 = 0.950 * b2 + w * 0.048;
+            out[i] = (b0 + b1 + b2 + w * 0.02) * 0.45;
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          const flt = ctx.createBiquadFilter();
+          flt.type = 'lowpass';
+          flt.frequency.value = 420;
+          oceanGain = ctx.createGain();
+          oceanGain.gain.value = 0.05;
+          src.connect(flt);
+          flt.connect(oceanGain);
+          oceanGain.connect(ctx.destination);
+          src.start();
+        } else {
+          oceanGain.gain.setTargetAtTime(0.05, ctx.currentTime, 0.4);
+        }
+        if (!chimeInterval) {
+          chimeInterval = setInterval(() => {
+            if (soundOn && Math.random() < 0.7) {
+              playChime(pentatonic[Math.floor(Math.random() * pentatonic.length)], 0.026, 1.9);
+            }
+          }, 2600);
+        }
+      }
+
+      function stopAmbient() {
+        if (oceanGain && audioCtx) {
+          oceanGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.3);
+        }
+      }
+
+      // =====================================================================
+      //  UI WIRING, IST COUNTDOWN, MOBILE JOYSTICK & MULTI-TOUCH LOOK
+      // =====================================================================
+      const topHud = document.getElementById('topHud');
+      const zoneIcon = document.getElementById('zoneIcon');
+      const zoneText = document.getElementById('zoneText');
+      const countdownPill = document.getElementById('countdownPill');
+      const countdownText = document.getElementById('countdownText');
+      const countdownSub = document.getElementById('countdownSub');
+      const mapToggle = document.getElementById('mapToggle');
+      const soundToggle = document.getElementById('soundToggle');
+      const minimapPanel = document.getElementById('minimapPanel');
+      const minimapCanvas = document.getElementById('minimapCanvas');
+      const mmCtx = minimapCanvas.getContext('2d');
+      const toastEl = document.getElementById('toast');
+      const newYearBanner = document.getElementById('newYearBanner');
+      const desktopHint = document.getElementById('desktopHint');
+      const lookHint = document.getElementById('lookHint');
+      const joystickZone = document.getElementById('joystickZone');
+      const joystickKnob = document.getElementById('joystickKnob');
+      const actionDock = document.getElementById('actionDock');
+      const btnSitBench = document.getElementById('btnSitBench');
+      const btnPetCapy = document.getElementById('btnPetCapy');
+      const btnLantern = document.getElementById('btnLantern');
+      const btnWater = document.getElementById('btnWater');
+      const btnAerial = document.getElementById('btnAerial');
+      const aerialOverlay = document.getElementById('aerialOverlay');
+      const btnZoomIn = document.getElementById('btnZoomIn');
+      const btnZoomOut = document.getElementById('btnZoomOut');
+      const btnAerialBloom = document.getElementById('btnAerialBloom');
+      const btnReturnGround = document.getElementById('btnReturnGround');
+      const benchOverlay = document.getElementById('benchOverlay');
+      const btnBenchLantern = document.getElementById('btnBenchLantern');
+      const btnPreviewFireworks = document.getElementById('btnPreviewFireworks');
+      const btnStandUp = document.getElementById('btnStandUp');
+      const welcomeOverlay = document.getElementById('welcomeOverlay');
+      const btnBegin = document.getElementById('btnBegin');
+
+      let gameStarted = false;
+      let mode = 'walk'; // 'walk' | 'aerial' | 'bench'
+      let mapOpen = false;
+      let hasLooked = false;
+
+      const playerPos = new THREE.Vector3(0, getGroundY(0, 16.8) + 1.72, 16.8);
+      let yaw = 0; // looking toward -Z (garden & sunset ocean)
+      let pitch = -0.02;
+      let benchYawOffset = 0;
+      let benchPitchOffset = 0.06;
+      let aerialAngle = 0;
+      let aerialZoom = 1.0; // multiplier on auto-fit height
+      let walkBob = 0;
+      let toastTimer = null;
+
+      let bloomTarget = 0.15;
+      let bloomProgress = 0.15;
+      let wateringTimer = 0;
+
+      // Fireworks / New Year IST state
+      let previewFireworks = false;
+      let realNewYearLive = false;
+      let fwSpawnTimer = 0;
+
+      // Always target Indian Standard Time (UTC+05:30) New Year 12:00 AM!
+      function computeTargetNewYearIST() {
+        const IST_OFFSET = 5.5 * 60 * 60 * 1000;
+        const nowUTC = Date.now();
+        const nowIST = new Date(nowUTC + IST_OFFSET);
+        const yearIST = nowIST.getUTCFullYear();
+        const monthIST = nowIST.getUTCMonth();
+        const dayIST = nowIST.getUTCDate();
+        // Keep celebrating live during Jan 1 & Jan 2 IST!
+        if (monthIST === 0 && dayIST <= 2) {
+          return { celebrating: true, year: yearIST, target: Date.UTC(yearIST, 0, 1) - IST_OFFSET };
+        }
+        const nextYear = yearIST + 1;
+        return { celebrating: false, year: nextYear, target: Date.UTC(nextYear, 0, 1) - IST_OFFSET };
+      }
+
+      const nyInfo = computeTargetNewYearIST();
+      countdownSub.textContent = `New Year ${nyInfo.year} · 12 AM IST`;
+
+      function showToast(msg, ms = 2400) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+      }
+
+      function updateCountdown() {
+        if (nyInfo.celebrating) {
+          countdownText.textContent = `Happy New Year ${nyInfo.year}! 🎆`;
+          countdownSub.textContent = 'Midnight IST · Fireworks Live';
+          if (!realNewYearLive) {
+            realNewYearLive = true;
+            newYearBanner.classList.remove('hidden');
+          }
+          return;
+        }
+        const diff = nyInfo.target - Date.now();
+        if (diff <= 0) {
+          nyInfo.celebrating = true;
+          realNewYearLive = true;
+          countdownText.textContent = `Happy New Year ${nyInfo.year}! 🎆`;
+          countdownSub.textContent = 'Midnight IST · Fireworks Live';
+          newYearBanner.classList.remove('hidden');
+          showToast('🎆 Happy New Year, Atlas! Look at the sky!');
+          launchFireworkRocket();
+          launchFireworkRocket();
+          return;
+        }
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff / 3600000) % 24);
+        const m = Math.floor((diff / 60000) % 60);
+        const s = Math.floor((diff / 1000) % 60);
+        const pad = n => String(n).padStart(2, '0');
+        countdownText.textContent = d > 0
+          ? `${d}d ${pad(h)}h ${pad(m)}m ${pad(s)}s`
+          : `${pad(h)}:${pad(m)}:${pad(s)}`;
+      }
+
+      countdownPill.addEventListener('click', () => {
+        showToast(`Counting down to Jan 1, ${nyInfo.year} · 12:00 AM IST 🇮🇳`);
+      });
+
+      soundToggle.addEventListener('click', () => {
+        soundOn = !soundOn;
+        soundToggle.textContent = soundOn ? '🔔' : '🔇';
+        soundToggle.classList.toggle('active', soundOn);
+        if (soundOn) {
+          startAmbient();
+          playChime(659.25, 0.05, 1.0);
+          showToast('Ambient chimes & waves on ✨');
+        } else {
+          stopAmbient();
+          showToast('Sound muted');
+        }
+      });
+
+      mapToggle.addEventListener('click', () => {
+        mapOpen = !mapOpen;
+        minimapPanel.classList.toggle('hidden', !mapOpen);
+        mapToggle.classList.toggle('active', mapOpen);
+        if (mapOpen) drawMinimap();
+      });
+
+      // Quick travel buttons inside mini-map card
+      document.querySelectorAll('.mm-jump').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const dest = btn.dataset.jump;
+          setMode('walk');
+          if (dest === 'garden') {
+            playerPos.set(0, getGroundY(0, 8.2) + 1.72, 8.2);
+            yaw = 0; pitch = -0.05;
+            showToast('Inside the dense garden 🌷');
+          } else if (dest === 'bench') {
+            playerPos.set(-3.8, getGroundY(-3.8, -22.2) + 1.72, -22.2);
+            yaw = -0.28; pitch = 0.03;
+            showToast('Welcome to Sunset Beach 🌅');
+          } else if (dest === 'pond') {
+            playerPos.set(8.2, getGroundY(8.2, 6.2) + 1.72, 6.2);
+            yaw = -0.78; pitch = -0.14;
+            showToast('By the Wishing Pond 🪷');
+          } else if (dest === 'capy') {
+            playerPos.set(-7.6, getGroundY(-7.6, 8.2) + 1.72, 8.2);
+            yaw = 0.92; pitch = -0.14;
+            showToast('Say hi to the Capybara! 🍊');
+          }
+          mapOpen = false;
+          minimapPanel.classList.add('hidden');
+          mapToggle.classList.remove('active');
+        });
+      });
+
+      function isTouchDevice() {
+        return window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+      }
+
+      function setMode(next) {
+        mode = next;
+        aerialOverlay.classList.toggle('hidden', next !== 'aerial');
+        benchOverlay.classList.toggle('hidden', next !== 'bench');
+        actionDock.classList.toggle('hidden', next !== 'walk');
+        joystickZone.classList.toggle('hidden', next !== 'walk' || !isTouchDevice());
+        desktopHint.classList.toggle('hidden', next !== 'walk' || isTouchDevice());
+        if (next === 'bench') {
+          benchYawOffset = 0;
+          benchPitchOffset = 0.14;
+        }
+        if (next === 'aerial') {
+          aerialZoom = 1.0;
+          aerialAngle = 0;
+          mapOpen = false;
+          minimapPanel.classList.add('hidden');
+          mapToggle.classList.remove('active');
+        }
+      }
+
+      btnBegin.addEventListener('click', () => {
+        gameStarted = true;
+        welcomeOverlay.style.opacity = '0';
+        setTimeout(() => welcomeOverlay.classList.add('hidden'), 560);
+        topHud.classList.remove('hidden');
+        setMode('walk');
+        if (isTouchDevice()) {
+          lookHint.classList.add('show');
+          setTimeout(() => lookHint.classList.remove('show'), 4500);
+        }
+        playChime(783.99, 0.05, 1.3);
+      });
+
+      function triggerWaterBloom() {
+        bloomTarget = 1;
+        wateringTimer = 3.2;
+        btnWater.innerHTML = '<span>💙</span><span>Tulips Blooming!</span>';
+        playChime(880, 0.05, 1.2);
+        setTimeout(() => playChime(1046.5, 0.04, 1.4), 180);
+        showToast('Magic shower! Watch the flowers shimmer 💙');
+      }
+      btnWater.addEventListener('click', triggerWaterBloom);
+      btnAerialBloom.addEventListener('click', triggerWaterBloom);
+
+      let lanternSideToggle = 1;
+      function triggerWishLantern() {
+        lanternSideToggle *= -1;
+        const lx = mode === 'bench' ? lanternSideToggle * (4.2 + Math.random() * 2.5) : playerPos.x - Math.sin(yaw) * 2.4;
+        const lz = mode === 'bench' ? -30.5 : playerPos.z - Math.cos(yaw) * 2.4;
+        releaseSkyLantern(lx, lz);
+        playChime(783.99, 0.04, 1.6);
+        showToast('Your wish lantern drifted into the sky 🏮✨');
+      }
+      btnLantern.addEventListener('click', triggerWishLantern);
+      btnBenchLantern.addEventListener('click', triggerWishLantern);
+
+      btnAerial.addEventListener('click', () => {
+        setMode('aerial');
+        playChime(659.25, 0.05, 1.4);
+      });
+      btnReturnGround.addEventListener('click', () => {
+        setMode('walk');
+        playChime(523.25, 0.04, 1.0);
+      });
+      btnZoomIn.addEventListener('click', () => {
+        aerialZoom = Math.max(0.55, aerialZoom - 0.16);
+      });
+      btnZoomOut.addEventListener('click', () => {
+        aerialZoom = Math.min(1.45, aerialZoom + 0.16);
+      });
+
+      btnSitBench.addEventListener('click', () => {
+        setMode('bench');
+        playChime(523.25, 0.05, 1.4);
+        showToast('Swipe gently to look around the sunset 🌅');
+      });
+      btnStandUp.addEventListener('click', () => {
+        setMode('walk');
+        if (!realNewYearLive) {
+          previewFireworks = false;
+          btnPreviewFireworks.innerHTML = '<span>🎆</span><span>Preview Fireworks</span>';
+          newYearBanner.classList.add('hidden');
+        }
+      });
+
+      btnPreviewFireworks.addEventListener('click', () => {
+        previewFireworks = !previewFireworks;
+        if (previewFireworks) {
+          btnPreviewFireworks.innerHTML = '<span>✨</span><span>Stop Preview</span>';
+          newYearBanner.classList.remove('hidden');
+          launchFireworkRocket();
+          launchFireworkRocket();
+        } else {
+          btnPreviewFireworks.innerHTML = '<span>🎆</span><span>Preview Fireworks</span>';
+          if (!realNewYearLive) newYearBanner.classList.add('hidden');
+        }
+      });
+
+      btnPetCapy.addEventListener('click', () => {
+        capyBounce = 1.0;
+        spawnHearts(capyGroup.position);
+        playChime(880, 0.045, 0.8);
+        setTimeout(() => playChime(1046.5, 0.04, 0.9), 110);
+        showToast('Capybara is very cozy & happy! 🍊💕');
+      });
+
+      // Keyboard controls (desktop)
+      const keys = { up: false, down: false, left: false, right: false };
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'w', 'W'].includes(e.key)) keys.up = true;
+        if (['ArrowDown', 's', 'S'].includes(e.key)) keys.down = true;
+        if (['ArrowLeft', 'a', 'A'].includes(e.key)) keys.left = true;
+        if (['ArrowRight', 'd', 'D'].includes(e.key)) keys.right = true;
+        if (e.key === 'e' || e.key === 'E' || e.key === ' ') {
+          if (mode === 'walk' && !btnSitBench.classList.contains('hidden')) setMode('bench');
+          else if (mode === 'walk' && !btnPetCapy.classList.contains('hidden')) btnPetCapy.click();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (['ArrowUp', 'w', 'W'].includes(e.key)) keys.up = false;
+        if (['ArrowDown', 's', 'S'].includes(e.key)) keys.down = false;
+        if (['ArrowLeft', 'a', 'A'].includes(e.key)) keys.left = false;
+        if (['ArrowRight', 'd', 'D'].includes(e.key)) keys.right = false;
+      });
+
+      // Multi-touch Virtual Analog Joystick (left thumb)
+      let joyPointerId = null;
+      const joyVec = { x: 0, y: 0 };
+      const JOY_RADIUS = 42;
+
+      function updateJoy(clientX, clientY) {
+        const rect = joystickZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > JOY_RADIUS) {
+          dx = (dx / dist) * JOY_RADIUS;
+          dy = (dy / dist) * JOY_RADIUS;
+        }
+        joyVec.x = dx / JOY_RADIUS;
+        joyVec.y = dy / JOY_RADIUS;
+        joystickKnob.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      }
+
+      function resetJoy() {
+        joyPointerId = null;
+        joyVec.x = 0;
+        joyVec.y = 0;
+        joystickKnob.style.transform = 'translate3d(0, 0, 0)';
+      }
+
+      joystickZone.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        joyPointerId = e.pointerId;
+        joystickZone.setPointerCapture(e.pointerId);
+        updateJoy(e.clientX, e.clientY);
+      });
+      joystickZone.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== joyPointerId) return;
+        e.preventDefault();
+        updateJoy(e.clientX, e.clientY);
+      });
+      joystickZone.addEventListener('pointerup', (e) => {
+        if (e.pointerId === joyPointerId) resetJoy();
+      });
+      joystickZone.addEventListener('pointercancel', (e) => {
+        if (e.pointerId === joyPointerId) resetJoy();
+      });
+
+      // Multi-touch Look Drag (right thumb / whole canvas)
+      let lookPointerId = null;
+      let lastLookX = 0, lastLookY = 0;
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        if (!gameStarted || e.pointerId === joyPointerId) return;
+        lookPointerId = e.pointerId;
+        lastLookX = e.clientX;
+        lastLookY = e.clientY;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== lookPointerId || !gameStarted) return;
+        const dx = e.clientX - lastLookX;
+        const dy = e.clientY - lastLookY;
+        lastLookX = e.clientX;
+        lastLookY = e.clientY;
+        if (!hasLooked && Math.hypot(dx, dy) > 3) {
+          hasLooked = true;
+          lookHint.classList.remove('show');
+        }
+        const sens = isTouchDevice() ? 0.0052 : 0.0042;
+        if (mode === 'walk') {
+          yaw -= dx * sens;
+          pitch = THREE.MathUtils.clamp(pitch - dy * sens * 0.85, -0.78, 0.78);
+        } else if (mode === 'bench') {
+          benchYawOffset = THREE.MathUtils.clamp(benchYawOffset - dx * sens * 0.75, -0.95, 0.95);
+          benchPitchOffset = THREE.MathUtils.clamp(benchPitchOffset - dy * sens * 0.65, -0.18, 0.68);
+        } else if (mode === 'aerial') {
+          aerialAngle -= dx * sens * 0.9;
+        }
+      });
+      window.addEventListener('pointerup', (e) => {
+        if (e.pointerId === lookPointerId) lookPointerId = null;
+      });
+      window.addEventListener('pointercancel', (e) => {
+        if (e.pointerId === lookPointerId) lookPointerId = null;
+      });
+
+      // Desktop scroll wheel zooms in aerial mode
+      renderer.domElement.addEventListener('wheel', (e) => {
+        if (mode === 'aerial') {
+          e.preventDefault();
+          aerialZoom = THREE.MathUtils.clamp(aerialZoom + e.deltaY * 0.0008, 0.55, 1.45);
+        }
+      }, { passive: false });
+
+      // Update Cozy Zone Label based on player location
+      function updateZoneLabel() {
+        if (mode === 'aerial') {
+          zoneIcon.textContent = '✨';
+          zoneText.textContent = 'Secret View';
+          return;
+        }
+        if (mode === 'bench') {
+          zoneIcon.textContent = '🌅';
+          zoneText.textContent = 'Sunset Bench';
+          return;
+        }
+        if (playerPos.z < -15) {
+          zoneIcon.textContent = '🌊';
+          zoneText.textContent = 'Sunset Beach';
+        } else if (Math.hypot(playerPos.x + 10.5, playerPos.z - 10.2) < 5.5) {
+          zoneIcon.textContent = '🍊';
+          zoneText.textContent = 'Picnic Nook';
+        } else if (Math.hypot(playerPos.x - 11.2, playerPos.z - 8.8) < 5.5) {
+          zoneIcon.textContent = '🪷';
+          zoneText.textContent = 'Wishing Pond';
+        } else if (Math.abs(playerPos.x) < 14.5 && Math.abs(playerPos.z) < 7.5) {
+          zoneIcon.textContent = '🌷';
+          zoneText.textContent = 'Flower Garden';
+        } else {
+          zoneIcon.textContent = '🌸';
+          zoneText.textContent = 'Flower Arch';
+        }
+      }
+
+      // Cozy Vintage Mini-Map Renderer
+      function drawMinimap() {
+        const w = minimapCanvas.width;
+        const h = minimapCanvas.height;
+        const mapScale = 4.35;
+        const toMM = (wx, wz) => ({
+          x: w / 2 + wx * mapScale,
+          y: h / 2 + wz * mapScale + 18
+        });
+
+        mmCtx.clearRect(0, 0, w, h);
+        // Sparkly blue ocean
+        const og = mmCtx.createLinearGradient(0, 0, 0, h * 0.4);
+        og.addColorStop(0, '#1f6fb8');
+        og.addColorStop(1, '#39a8e0');
+        mmCtx.fillStyle = og;
+        mmCtx.fillRect(0, 0, w, h);
+
+        // Island grass shape
+        const mc = toMM(0, 4);
+        mmCtx.fillStyle = '#6eb582';
+        mmCtx.beginPath();
+        mmCtx.ellipse(mc.x, mc.y, 30 * mapScale, 24 * mapScale, 0, 0, Math.PI * 2);
+        mmCtx.fill();
+
+        // Warm rosy sandy beach strip
+        mmCtx.fillStyle = '#f6d6cc';
+        mmCtx.fillRect(0, toMM(0, -28.5).y, w, toMM(0, -13.5).y - toMM(0, -28.5).y);
+
+        // Dense flower garden area (secret stays hidden on minimap too!)
+        const gTL = toMM(-13.5, -6.5);
+        const gBR = toMM(13.5, 6.5);
+        mmCtx.fillStyle = '#f09bc4';
+        mmCtx.beginPath();
+        mmCtx.roundRect ? mmCtx.roundRect(gTL.x, gTL.y, gBR.x - gTL.x, gBR.y - gTL.y, 16) : mmCtx.rect(gTL.x, gTL.y, gBR.x - gTL.x, gBR.y - gTL.y);
+        mmCtx.fill();
+        mmCtx.fillStyle = '#52c8ff';
+        mmCtx.beginPath();
+        mmCtx.arc(toMM(0, 0).x, toMM(0, 0).y, 10, 0, Math.PI * 2);
+        mmCtx.fill();
+
+        // Pond
+        const pc = toMM(11.2, 8.8);
+        mmCtx.fillStyle = '#48c8f4';
+        mmCtx.beginPath();
+        mmCtx.arc(pc.x, pc.y, 14, 0, Math.PI * 2);
+        mmCtx.fill();
+
+        // Capybara picnic
+        const cc = toMM(-10.5, 10.2);
+        mmCtx.fillStyle = '#ffc2d8';
+        mmCtx.beginPath();
+        mmCtx.arc(cc.x, cc.y, 11, 0, Math.PI * 2);
+        mmCtx.fill();
+        mmCtx.fillStyle = '#a87450';
+        mmCtx.beginPath();
+        mmCtx.arc(cc.x, cc.y, 6, 0, Math.PI * 2);
+        mmCtx.fill();
+
+        // Beach bench
+        const bc = toMM(0, -23.6);
+        mmCtx.fillStyle = '#8d5942';
+        mmCtx.fillRect(bc.x - 16, bc.y - 5, 32, 10);
+
+        // Player arrow
+        const pp = toMM(playerPos.x, playerPos.z);
+        mmCtx.save();
+        mmCtx.translate(pp.x, pp.y);
+        mmCtx.rotate(-yaw);
+        mmCtx.fillStyle = '#fff9f5';
+        mmCtx.strokeStyle = '#d43f7a';
+        mmCtx.lineWidth = 4;
+        mmCtx.beginPath();
+        mmCtx.moveTo(0, -14);
+        mmCtx.lineTo(10, 10);
+        mmCtx.lineTo(0, 5);
+        mmCtx.lineTo(-10, 10);
+        mmCtx.closePath();
+        mmCtx.fill();
+        mmCtx.stroke();
+        mmCtx.restore();
+      }
+
+      // Compute auto-fit aerial camera height so ATLAS reads crisply on portrait phones AND desktops!
+      function getAerialFitHeight() {
+        const aspect = Math.max(0.38, camera.aspect);
+        const vFov = THREE.MathUtils.degToRad(camera.fov);
+        const halfWordW = 11.4; // generous framing for A T L A S width
+        const halfWordH = 4.6;
+        const hForW = halfWordW / (Math.tan(vFov / 2) * aspect);
+        const hForH = halfWordH / Math.tan(vFov / 2);
+        return Math.max(20.5, Math.min(54, Math.max(hForW, hForH))) * aerialZoom;
+      }
+
+      // =====================================================================
+      //  MAIN ANIMATION LOOP
+      // =====================================================================
+      const clock = new THREE.Clock();
+      const tmpVec = new THREE.Vector3();
+      const forwardVec = new THREE.Vector3();
+      const rightVec = new THREE.Vector3();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, clock.getDelta());
+        const t = clock.elapsedTime;
+
+        updateCountdown();
+
+        // Update sky & ocean custom shaders
+        skyUniforms.uTime.value = t;
+        oceanUniforms.uTime.value = t;
+        oceanSparkleMat.opacity = 0.62 + Math.sin(t * 2.8) * 0.25;
+        fairyDustMat.opacity = 0.66 + Math.sin(t * 2.1) * 0.22;
+
+        // Firework sky/ocean flash decay
+        fwFlashIntensity = Math.max(0, fwFlashIntensity - dt * 1.9);
+        skyUniforms.uFlash.value = fwFlashIntensity;
+        skyUniforms.uFlashColor.value.copy(fwFlashCol);
+        oceanUniforms.uFlash.value = fwFlashIntensity;
+        oceanUniforms.uFlashColor.value.copy(fwFlashCol);
+        fwFlashLight.intensity = fwFlashIntensity * 2.6;
+        fwFlashLight.color.copy(fwFlashCol);
+
+        // Drift clouds & fairy dust
+        for (let i = 0; i < clouds.length; i++) {
+          const c = clouds[i];
+          c.mesh.position.x += c.speed * dt;
+          if (c.mesh.position.x > 125) c.mesh.position.x = -125;
+        }
+        fairyDust.rotation.y = t * 0.012;
+
+        // Drifting pink cherry blossom petals
+        const pArr = petalGeo.attributes.position.array;
+        for (let i = 0; i < petalCount; i++) {
+          const pv = petalVel[i];
+          pArr[i * 3] += (pv.dx + Math.sin(t + pv.phase) * 0.35) * dt;
+          pArr[i * 3 + 1] += pv.dy * dt;
+          pArr[i * 3 + 2] += Math.cos(t * 0.8 + pv.phase) * 0.22 * dt;
+          if (pArr[i * 3 + 1] < 0.2 || pArr[i * 3] > 30) {
+            pArr[i * 3] = (Math.random() - 0.5) * 56 - 4;
+            pArr[i * 3 + 1] = 8.5 + Math.random() * 3.5;
+            pArr[i * 3 + 2] = -22 + Math.random() * 44;
+          }
+        }
+        petalGeo.attributes.position.needsUpdate = true;
+
+        // Lantern gentle shimmer breathing
+        for (let i = 0; i < lanternSprites.length; i++) {
+          const l = lanternSprites[i];
+          l.sprite.scale.setScalar(l.base * (0.94 + Math.sin(t * 3.0 + l.phase) * 0.08));
+        }
+
+        // Magic water shower
+        if (wateringTimer > 0) {
+          wateringTimer -= dt;
+          dropMat.opacity = Math.min(0.95, dropMat.opacity + dt * 3.2);
+          const dArr = dropGeo.attributes.position.array;
+          for (let i = 0; i < dropCount; i++) {
+            dArr[i * 3 + 1] -= dt * 7.8;
+            if (dArr[i * 3 + 1] < 0.2) dArr[i * 3 + 1] = 6.5 + Math.random() * 2.5;
+          }
+          dropGeo.attributes.position.needsUpdate = true;
+        } else {
+          dropMat.opacity = Math.max(0, dropMat.opacity - dt * 1.4);
+        }
+
+        // Blue tulip blooming shimmer (and subtle clarity boost when viewed from above!)
+        if (bloomProgress < bloomTarget) {
+          bloomProgress = Math.min(1, bloomProgress + dt * 0.45);
+        }
+        const aerialBoost = mode === 'aerial' ? 1.0 : 0.0;
+        tulipPetalMat.emissiveIntensity = 0.26 + bloomProgress * 0.58 + aerialBoost * 0.34 + Math.sin(t * 2.4) * 0.06;
+        cfPetalMat.emissiveIntensity = 0.14 + bloomProgress * 0.08 - aerialBoost * 0.04;
+        gardenGlowLight.intensity = 0.3 + bloomProgress * 2.2 + aerialBoost * 1.4;
+        atlasTopSparkleMat.opacity = THREE.MathUtils.lerp(
+          atlasTopSparkleMat.opacity,
+          mode === 'aerial' ? 0.58 + bloomProgress * 0.3 : 0.08 + bloomProgress * 0.12,
+          Math.min(1, dt * 3.0)
+        );
+
+        // Animate colorful fluttering butterflies
+        for (let i = 0; i < butterflies.length; i++) {
+          const bf = butterflies[i];
+          const a = t * bf.speed + bf.phase;
+          const x = bf.homeX + Math.sin(a) * bf.rx;
+          const z = bf.homeZ + Math.sin(a * 0.8 + 0.7) * Math.cos(a * 0.5) * bf.rz;
+          const y = getGroundY(x, z) + bf.homeY + Math.sin(a * 2.2) * bf.ry;
+          const nx = bf.homeX + Math.sin(a + 0.06) * bf.rx;
+          const nz = bf.homeZ + Math.sin((a + 0.06) * 0.8 + 0.7) * Math.cos((a + 0.06) * 0.5) * bf.rz;
+          bf.grp.position.set(x, y, z);
+          bf.grp.rotation.y = Math.atan2(nx - x, nz - z);
+          const flap = Math.sin(t * bf.flapSpeed + bf.phase) * 0.95;
+          bf.wingR.rotation.y = flap;
+          bf.wingL.rotation.y = -flap;
+        }
+
+        // Animate glowing fireflies & fading sparkle trails
+        const fHead = ffHeadGeo.attributes.position.array;
+        const fTrail = ffTrailGeo.attributes.position.array;
+        const fTrailCol = ffTrailGeo.attributes.color.array;
+        for (let i = 0; i < ffCount; i++) {
+          const ff = fireflies[i];
+          const a = t * ff.speed + ff.phase;
+          const x = ff.cx + Math.sin(a * 1.1) * ff.rx;
+          const z = ff.cz + Math.cos(a * 0.85) * ff.rz;
+          const y = getGroundY(x, z) + ff.cy + Math.sin(a * 1.9 + ff.phase) * ff.ry;
+          fHead[i * 3] = x;
+          fHead[i * 3 + 1] = y;
+          fHead[i * 3 + 2] = z;
+
+          ff.timer += dt;
+          if (ff.timer >= 0.055) {
+            ff.timer = 0;
+            for (let k = trailLen - 1; k > 0; k--) {
+              ff.history[k].copy(ff.history[k - 1]);
+            }
+            ff.history[0].set(x, y, z);
+          }
+
+          const twinkle = 0.65 + 0.35 * Math.sin(t * 4.5 + ff.phase);
+          for (let k = 0; k < trailLen; k++) {
+            const ti = i * trailLen + k;
+            const hp = ff.history[k];
+            fTrail[ti * 3] = hp.x;
+            fTrail[ti * 3 + 1] = hp.y;
+            fTrail[ti * 3 + 2] = hp.z;
+            const fade = (1 - k / trailLen) * twinkle;
+            fTrailCol[ti * 3] = ff.color.r * fade;
+            fTrailCol[ti * 3 + 1] = ff.color.g * fade;
+            fTrailCol[ti * 3 + 2] = ff.color.b * fade;
+          }
+        }
+        ffHeadGeo.attributes.position.needsUpdate = true;
+        ffTrailGeo.attributes.position.needsUpdate = true;
+        ffTrailGeo.attributes.color.needsUpdate = true;
+
+        // Cute Capybara happy bounce & floating hearts
+        if (capyBounce > 0) {
+          capyBounce = Math.max(0, capyBounce - dt * 1.8);
+          capyGroup.position.y = capyWorld.y + 0.08 + Math.sin(capyBounce * Math.PI * 3) * 0.22 * capyBounce;
+        }
+        for (let i = heartParticles.length - 1; i >= 0; i--) {
+          const hp = heartParticles[i];
+          hp.sprite.position.addScaledVector(hp.vel, dt);
+          hp.life -= dt * 0.85;
+          hp.sprite.material.opacity = Math.max(0, hp.life);
+          if (hp.life <= 0) {
+            scene.remove(hp.sprite);
+            hp.sprite.material.dispose();
+            heartParticles.splice(i, 1);
+          }
+        }
+
+        // Rising floating wish lanterns
+        for (let i = skyLanterns.length - 1; i >= 0; i--) {
+          const sl = skyLanterns[i];
+          sl.life -= dt;
+          sl.grp.position.x += (sl.vx + Math.sin(t * 1.2 + sl.phase) * 0.35) * dt;
+          sl.grp.position.y += sl.vy * dt;
+          sl.grp.position.z += sl.vz * dt;
+          sl.grp.rotation.z = Math.sin(t * 1.5 + sl.phase) * 0.08;
+          if (sl.life <= 0) {
+            scene.remove(sl.grp);
+            skyLanterns.splice(i, 1);
+          }
+        }
+
+        // Fireworks rockets & pooled sparks
+        const fwOn = realNewYearLive || previewFireworks;
+        if (fwOn) {
+          fwSpawnTimer -= dt;
+          if (fwSpawnTimer <= 0) {
+            launchFireworkRocket();
+            if (Math.random() < 0.35) setTimeout(() => launchFireworkRocket(), 220);
+            fwSpawnTimer = realNewYearLive ? (0.65 + Math.random() * 0.55) : (0.85 + Math.random() * 0.7);
+          }
+        }
+        for (let i = fwRockets.length - 1; i >= 0; i--) {
+          const rk = fwRockets[i];
+          rk.x += rk.vx * dt;
+          rk.y += rk.vy * dt;
+          emitSpark(rk.x, rk.y, rk.z, (Math.random() - 0.5) * 0.8, -1.2, (Math.random() - 0.5) * 0.8, new THREE.Color(0xffe6b8), 0.32, 1.5);
+          if (rk.y >= rk.targetY) {
+            burstFirework(rk);
+            fwRockets.splice(i, 1);
+          }
+        }
+        for (let i = 0; i < MAX_FW_SPARKS; i++) {
+          const p = fwPool[i];
+          if (!p.active) continue;
+          p.life -= dt;
+          if (p.life <= 0) {
+            p.active = false;
+            fwPosArr[i * 3 + 1] = -999;
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.z += p.vz * dt;
+          p.vx *= 0.985;
+          p.vz *= 0.985;
+          p.vy -= p.gravity * dt;
+          const a = Math.max(0, p.life / p.maxLife);
+          const tw = 0.72 + 0.28 * Math.sin(t * 24 + i);
+          fwPosArr[i * 3] = p.x;
+          fwPosArr[i * 3 + 1] = p.y;
+          fwPosArr[i * 3 + 2] = p.z;
+          fwColArr[i * 3] = p.r * a * tw;
+          fwColArr[i * 3 + 1] = p.g * a * tw;
+          fwColArr[i * 3 + 2] = p.b * a * tw;
+        }
+        fwGeo.attributes.position.needsUpdate = true;
+        fwGeo.attributes.color.needsUpdate = true;
+
+        // Camera Modes
+        if (mode === 'walk') {
+          if (gameStarted) {
+            const speed = 6.2;
+            let moveX = joyVec.x;
+            let moveZ = joyVec.y; // joystick down = +1 = walk backward
+            if (keys.left) moveX -= 1;
+            if (keys.right) moveX += 1;
+            if (keys.up) moveZ -= 1;
+            if (keys.down) moveZ += 1;
+
+            const mag = Math.hypot(moveX, moveZ);
+            let moving = false;
+            if (mag > 0.08) {
+              moving = true;
+              const clampM = Math.min(1, mag);
+              moveX = (moveX / mag) * clampM;
+              moveZ = (moveZ / mag) * clampM;
+              forwardVec.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+              rightVec.set(Math.cos(yaw), 0, -Math.sin(yaw));
+              playerPos.addScaledVector(forwardVec, -moveZ * speed * dt);
+              playerPos.addScaledVector(rightVec, moveX * speed * dt);
+            }
+
+            // Keep player comfortably inside the island & beach (prevent wading off into deep water)
+            playerPos.x = THREE.MathUtils.clamp(playerPos.x, -26.5, 26.5);
+            playerPos.z = THREE.MathUtils.clamp(playerPos.z, -27.2, 21.8);
+            const rIsland = Math.hypot(playerPos.x / 27.5, (playerPos.z - 2) / 23.5);
+            if (playerPos.z > -14 && rIsland > 1.0) {
+              playerPos.x /= rIsland;
+              playerPos.z = 2 + (playerPos.z - 2) / rIsland;
+            }
+
+            if (moving) walkBob += dt * 9.5;
+            const bobY = moving ? Math.sin(walkBob) * 0.055 : 0;
+            const groundY = getGroundY(playerPos.x, playerPos.z);
+            playerPos.y = groundY + 1.68 + bobY;
+
+            // Contextual interaction buttons
+            const dBench = Math.hypot(playerPos.x - benchPos.x, playerPos.z - benchPos.z);
+            btnSitBench.classList.toggle('hidden', dBench > 5.8);
+            const dCapy = Math.hypot(playerPos.x - capyWorld.x, playerPos.z - capyWorld.z);
+            btnPetCapy.classList.toggle('hidden', dCapy > 5.2);
+          } else {
+            // Gentle serene preview drift behind the welcome card looking across the sparkling garden & sunset
+            yaw = Math.sin(t * 0.14) * 0.18;
+            pitch = -0.02 + Math.sin(t * 0.22) * 0.025;
+          }
+
+          camera.position.lerp(playerPos, Math.min(1, dt * 10));
+          camera.rotation.order = 'YXZ';
+          camera.rotation.y = yaw;
+          camera.rotation.x = pitch;
+          camera.rotation.z = 0;
+        } else if (mode === 'aerial') {
+          const fitH = getAerialFitHeight();
+          const offsetR = 0.55;
+          tmpVec.set(Math.sin(aerialAngle) * offsetR, fitH, Math.cos(aerialAngle) * offsetR);
+          camera.position.lerp(tmpVec, Math.min(1, dt * 3.2));
+          camera.lookAt(0, 0.2, 0);
+        } else if (mode === 'bench') {
+          tmpVec.set(benchPos.x - 0.55, benchPos.y + 1.85, benchPos.z + 0.02);
+          camera.position.lerp(tmpVec, Math.min(1, dt * 3.0));
+          camera.rotation.order = 'YXZ';
+          camera.rotation.y = benchYawOffset;
+          camera.rotation.x = benchPitchOffset;
+          camera.rotation.z = 0;
+        }
+
+        if (gameStarted) {
+          updateZoneLabel();
+          if (mapOpen) drawMinimap();
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      updateCountdown();
+      animate();
+    })();
+  </script>
+</body>
+</html>
